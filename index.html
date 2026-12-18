@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Портфолио Ивана Шеремета</title>
+<meta name="claude:search" content="Портфолио контент-маркетолога и AI-креатора из Минска: AI-видео, визуалы для сети ресторанов, айдентика Potato Lab, внутренние сервисы Salateira с рабочими демо на выдуманных данных и подробный опыт работы. Белая страница с крупными работами, вкладками и короткими подписями от первого лица.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--soft:#f5f4f1;--ink:#151515;--mut:#625e57;--line:#e3e0da;--acc:#d8452b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0;letter-spacing:-.015em}
+h1{font-size:clamp(40px,6vw,68px);letter-spacing:-.03em}
+h2{font-size:clamp(30px,3.6vw,44px);margin-bottom:14px}
+h3{font-size:21px;line-height:1.25;margin-bottom:8px}
+p{margin:0 0 12px;max-width:64ch}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px;text-decoration-thickness:1.5px}
+a:hover{color:var(--acc)}
+img,video{max-width:100%;display:block}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.pad{padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}
+.small{font-size:14px;line-height:1.5;color:var(--mut)}
+.nb{white-space:nowrap}
+
+/* шапка */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:24px;min-height:60px}
+.top .me{font-weight:600;text-decoration:none;white-space:nowrap}
+.top nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.top nav::-webkit-scrollbar{display:none}
+.top nav a{flex:none;text-decoration:none;color:var(--mut);font-size:15px;padding:8px 12px;border-radius:8px}
+.top nav a:hover{color:var(--ink);background:var(--soft)}
+.top nav a.cta{color:#fff;background:var(--ink)}
+.top nav a.cta:hover{background:var(--acc)}
+
+/* первый экран */
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:40px 72px;align-items:center;padding-block:clamp(40px,6vw,88px)}
+.role{font-size:18px;color:var(--mut);margin-bottom:14px}
+.lead{font-size:clamp(20px,2vw,23px);line-height:1.45;margin-top:22px;max-width:30em}
+.contacts{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:28px;font-weight:500}
+.hero video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#111}
+.hero figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+
+/* секции */
+section{border-top:1px solid var(--line)}
+section > .wrap{padding-block:clamp(48px,6vw,88px)}
+.shead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 64px;align-items:end;margin-bottom:36px}
+.shead p{margin:0}
+.kicker{font-size:15px;color:var(--acc);font-weight:500;margin-bottom:10px}
+
+/* видео */
+.vids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.vids video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;background:#111;margin-bottom:16px}
+.vids video.r45{aspect-ratio:4/5}
+dl.kv{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);gap:6px 16px;margin:12px 0 0;font-size:15px;line-height:1.5}
+dl.kv dt{color:var(--mut)}
+dl.kv dd{margin:0}
+
+/* вкладки */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:500;cursor:pointer;min-height:44px}
+.tabs button:hover{border-color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.panel[hidden]{display:none}
+.panel > p{margin-bottom:24px}
+.gh{font-size:16px;font-weight:600;margin:36px 0 12px;letter-spacing:0}
+.gh:first-child{margin-top:0}
+.gh span{font-weight:400;color:var(--mut);margin-left:8px}
+
+/* галереи без обрезки */
+.mas{columns:4 220px;column-gap:12px}
+.mas figure{break-inside:avoid;margin:0 0 16px}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(var(--w,220px),1fr));align-items:start}
+.row figure{margin:0}
+figure button{all:unset;display:block;cursor:zoom-in;border-radius:6px;overflow:hidden;background:var(--soft);width:100%}
+figure button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+figure img{width:100%;height:auto;transition:transform .3s}
+figure button:hover img{transform:scale(1.02)}
+@media(prefers-reduced-motion:reduce){figure img{transition:none}}
+figcaption{font-size:13.5px;color:var(--mut);margin-top:7px;line-height:1.4}
+.note{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0 0 28px;padding:18px 0;border-block:1px solid var(--line)}
+.note p{margin:0;max-width:40ch}
+.note b{font-weight:600}
+
+/* сервисы */
+.svc{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px 64px;padding:48px 0;border-top:1px solid var(--line)}
+.svc:first-of-type{border-top:0;padding-top:0}
+.svc dl.kv{grid-template-columns:minmax(0,5.5em) minmax(0,1fr);font-size:16px;gap:10px 20px;margin-top:18px}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.shots figure button{border:1px solid var(--line);background:#fff}
+.phone{width:min(100%,380px);height:720px;border:1px solid var(--line);border-radius:28px;overflow:hidden;background:#f2f2f7;box-shadow:0 18px 50px rgba(0,0,0,.08)}
+.phone iframe,.modal iframe{width:100%;height:100%;border:0;display:block}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:12px 22px;border-radius:10px;background:var(--ink);color:#fff;font-weight:500;border:0;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--acc);color:#fff}
+.demo-card{background:var(--soft);border-radius:12px;padding:28px;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.demo-card p{margin:0}
+
+/* опыт */
+.job{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px 64px;padding:36px 0;border-top:1px solid var(--line)}
+.job:first-of-type{border-top:0;padding-top:0}
+.job .when{font-size:15px;color:var(--mut);line-height:1.5}
+.job .when b{display:block;font-size:19px;color:var(--ink);font-weight:600;margin-bottom:4px}
+.job ul{margin:0;padding-left:20px}
+.job li{margin-bottom:10px;max-width:68ch}
+.job li::marker{color:var(--acc)}
+.job .role{font-size:17px;color:var(--ink);font-weight:500;margin:0 0 12px}
+.subh{font-size:24px;margin:64px 0 8px}
+dl.tools{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:12px 32px;margin:24px 0 0;max-width:960px}
+dl.tools dt{color:var(--mut)}
+dl.tools dd{margin:0}
+
+footer{background:var(--ink);color:#fff}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:end;padding-block:56px}
+footer h2{margin-bottom:16px}
+footer a:hover{color:#ffb4a6}
+footer small{color:#a8a39b;font-size:14px}
+
+/* окна */
+dialog{border:0;padding:0;background:transparent;max-width:100vw;max-height:100vh}
+dialog::backdrop{background:rgba(15,15,15,.88)}
+#lb{width:100vw;height:100vh;background:rgba(15,15,15,.94)}
+#lb[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#lb img{max-width:92vw;max-height:84vh;object-fit:contain;border-radius:4px}
+#lb p{color:#eee;font-size:15px;margin:0;text-align:center;padding:0 72px}
+.x,.nav{position:fixed;width:48px;height:48px;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.x{top:14px;right:14px}
+.nav{top:50%;transform:translateY(-50%)}
+.nav.prev{left:14px}.nav.next{right:14px}
+.modal{width:min(96vw,1240px);height:min(92vh,900px);background:#fff;border-radius:12px;overflow:hidden}
+.modal[open]{display:flex;flex-direction:column}
+.modal .bar{display:flex;align-items:center;gap:16px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--line);font-size:15px}
+.modal .bar span{color:var(--mut);margin-right:auto}
+.modal .bar button{border:1px solid var(--line);background:#fff;border-radius:8px;min-height:40px;padding:0 16px;cursor:pointer}
+.modal .body{flex:1}
+
+@media(max-width:960px){
+  .hero .wrap,.shead,.svc,.job{grid-template-columns:minmax(0,1fr)}
+  .hero video{max-width:300px}
+  .vids{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top .me{display:none}.top nav{margin-left:0}
+}
+@media(max-width:600px){
+  body{font-size:16px}
+  .vids{grid-template-columns:minmax(0,1fr)}
+  .vids video{max-width:320px}
+    .mas{columns:2;column-gap:10px}
+  .shots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  dl.tools{grid-template-columns:minmax(0,1fr);gap:2px}
+  dl.tools dd{margin-bottom:12px}
+  .phone{height:640px}
+  #lb p{padding:0 16px}
+  .nav{top:auto;bottom:16px;transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top pad">
+  <div class="wrap">
+    <a class="me" href="#top">Иван Шеремет</a>
+    <nav aria-label="Разделы">
+      <a href="#video">Видео</a>
+      <a href="#visuals">Визуалы</a>
+      <a href="#identity">Айдентика</a>
+      <a href="#services">Сервисы</a>
+      <a href="#experience">Опыт</a>
+      <a class="cta" href="#contacts">Контакты</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero pad" id="top">
+  <div class="wrap">
+    <div>
+      <p class="role">Контент-маркетолог, AI-креатор</p>
+      <h1>Иван Шеремет</h1>
+      <p class="lead">Делаю контент для ресторанов полным циклом: контент-план, съёмка, AI-генерация, монтаж, дизайн и публикация. Внутренние сервисы для команды собираю в Claude Code.</p>
+      <p>Сейчас веду маркетинг Salateira, сети из шести ресторанов fast casual в Минске. До этого руководил маркетингом сети кафе «Изи Суп» и вёл ребрендинг отделений Паритетбанка.</p>
+      <div class="contacts">
+        <a href="https://t.me/wnszrmt">Telegram @wnszrmt</a>
+        <span class="nb">+375 29 811-89-14</span>
+        <span>ivansheremet.work@gmail.com</span>
+      </div>
+    </div>
+    <figure style="margin:0">
+      <video src="media/abralion.mp4" poster="media/abralion-poster.jpg" muted loop playsinline autoplay aria-label="Рекламный ролик дисков ABRALION"></video>
+      <figcaption>AI-ролик для дистрибьютора дисков ABRALION</figcaption>
+    </figure>
+  </div>
+</div>
+
+<main>
+<section class="pad" id="video">
+  <div class="wrap">
+    <div class="shead">
+      <div><p class="kicker">Krea, After Effects, Final Cut Pro</p><h2>AI-видео</h2></div>
+      <p>Сцены генерирую в Krea, анимирую в After Effects, монтирую в Final Cut Pro. Главное в таких роликах: продукт в каждом кадре совпадает с настоящим.</p>
+    </div>
+    <div class="vids">
+      <article>
+        <video src="media/abralion.mp4" poster="media/abralion-poster.jpg" controls playsinline preload="none"></video>
+        <h3>Отрезные диски ABRALION</h3>
+        <p>Рекламный ролик на 37 секунд: глаз льва, искры, диск режет металл, бетон и асфальт. Маркировка и цвета диска совпадают с реальным продуктом во всех кадрах.</p>
+        <dl class="kv"><dt>Заказчик</dt><dd>Дистрибьютор в Беларуси</dd><dt>Сделал</dt><dd>Генерацию сцен, анимацию, монтаж</dd></dl>
+      </article>
+      <article>
+        <video src="media/paintings.mp4" poster="media/paintings-poster.jpg" controls playsinline preload="none"></video>
+        <h3>Работы учеников школы искусств</h3>
+        <p>Ролик на 9 секунд для соцсетей школы: работы учеников быстро сменяют друг друга. Собрал с нейросетью и смонтировал.</p>
+        <dl class="kv"><dt>Заказчик</dt><dd>Школа искусств, веду её соцсети pro bono</dd><dt>Сделал</dt><dd>Сборку с нейросетью и монтаж</dd></dl>
+      </article>
+      <article>
+        <video class="r45" src="media/bag.mp4" poster="media/bag-poster.jpg" controls playsinline preload="none" muted loop></video>
+        <h3>Пакет Salateira</h3>
+        <p>Анимация на 6 секунд из сгенерированного кадра с фирменным пакетом сети.</p>
+        <dl class="kv"><dt>Заказчик</dt><dd>Salateira</dd><dt>Сделал</dt><dd>Генерацию кадра и анимацию</dd></dl>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="pad" id="visuals">
+  <div class="wrap">
+    <div class="shead">
+      <div><p class="kicker">Salateira, 2025–2026</p><h2>Визуалы для сети ресторанов</h2></div>
+      <p>Генерирую сцены с нуля или дорабатываю реальные фото блюд в Krea, Nano Banana и ChatGPT. Блюдо и логотип остаются такими, какими гость увидит их в ресторане. Вёрстку довожу в Figma.</p>
+    </div>
+    <div class="note">
+      <p><b>Примерно в 5 раз</b> снизились затраты сети на дизайн после перехода на AI-генерацию.</p>
+      <p><b>3&nbsp;000 участников</b> собрал лучший розыгрыш. Из статичных постов розыгрыши дают самую высокую вовлечённость.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Визуалы">
+      <button role="tab" id="t-ai" aria-controls="p-ai" aria-selected="true">AI-визуалы</button>
+      <button role="tab" id="t-light" aria-controls="p-light" aria-selected="false" tabindex="-1">Серия сторис</button>
+      <button role="tab" id="t-promo" aria-controls="p-promo" aria-selected="false" tabindex="-1">Акции и сайт</button>
+    </div>
+    <div class="panel" id="p-ai" role="tabpanel" aria-labelledby="t-ai">
+      <h3 class="gh">Напитки и блюда</h3><div class="mas" data-g="ai"></div>
+      <h3 class="gh">Персонажи из блюд <span>Серия постов: у каждого героя пара строк о пользе блюда</span></h3><div class="row" style="--w:200px" data-g="chars"></div>
+      <h3 class="gh">Новый год <span>Блюда в ёлочных шарах</span></h3><div class="row" style="--w:180px" data-g="ny"></div>
+      <h3 class="gh">Ингредиенты с характером <span>Посты и розыгрыши</span></h3><div class="mas" data-g="ing"></div>
+      <h3 class="gh">Мокапы и иллюстрации</h3><div class="mas" data-g="mock"></div>
+    </div>
+    <div class="panel" id="p-light" role="tabpanel" aria-labelledby="t-light" hidden>
+      <p>Сезонное меню «Бери лайт»: обложка и шесть сторис на одной модульной сетке. Название блюда идёт по дуге вокруг тарелки, цена в круге, внизу состав, вес и КБЖУ. Сетка одинаково работает для супа, напитка и боула, есть горизонтальная версия для экранов.</p>
+      <div class="row" style="--w:150px" data-g="light"></div>
+      <div class="row" style="--w:320px;margin-top:12px" data-g="lightw"></div>
+    </div>
+    <div class="panel" id="p-promo" role="tabpanel" aria-labelledby="t-promo" hidden>
+      <p>Постеры А4 для ресторанов, карточки блюд, баннеры 1900×800 для сайта salateira.by. Сайт тоже веду я: меню, акции, SEO-тексты и мета-описания, новости и статьи.</p>
+      <h3 class="gh">Постеры акций</h3><div class="mas" data-g="promo"></div>
+      <h3 class="gh">Карточки боулов</h3><div class="row" style="--w:200px" data-g="bowls"></div>
+      <h3 class="gh">Баннеры сайта</h3><div class="row" style="--w:340px" data-g="ban"></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad" id="identity">
+  <div class="wrap">
+    <div class="shead">
+      <div><p class="kicker">Potato Lab, ноябрь 2024 – февраль 2025</p><h2>Айдентика для сети fast casual</h2></div>
+      <p>Сеть на фуд-кортах Минска: драники, бабка, фри и салаты. На основе готового логотипа разработал бренд-платформу и визуальную систему, разложил её на digital-меню, баннеры блюд, имиджевые экраны, буклет А3 и наклейки. Проект закрыт по решению собственника.</p>
+    </div>
+    <h3 class="gh">Digital-меню</h3><div class="row" style="--w:320px" data-g="plmenu"></div>
+    <h3 class="gh">Баннеры блюд</h3><div class="row" style="--w:260px" data-g="plban"></div>
+    <h3 class="gh">Имиджевые экраны</h3><div class="row" style="--w:260px" data-g="plimg"></div>
+    <h3 class="gh">Буклет А3 и наклейка на холодильник</h3><div class="row" style="--w:340px" data-g="plbook"></div>
+  </div>
+</section>
+
+<section class="pad" id="services">
+  <div class="wrap">
+    <div class="shead">
+      <div><p class="kicker">Salateira, 2026. Claude Code</p><h2>Внутренние сервисы</h2></div>
+      <p>Отдела разработки в сети нет, поэтому сервисы для команды собираю сам: проектирую процесс и роли, ставлю задачи, тестирую каждый экран. Код пишет Claude Code. Рабочие версии закрыты, ниже демо на выдуманных данных с настоящим брендом.</p>
+    </div>
+
+    <article class="svc">
+      <div>
+        <h3>Система заявок на расходники</h3>
+        <p>Шесть ресторанов заказывают упаковку и хозтовары, закупки утверждают поставку, водитель развозит, экономист получает перемещения и отчёт.</p>
+        <dl class="kv">
+          <dt>Было</dt><dd>Закупки собирали заявки по телефону и в Viber, писали каждому ресторану отдельно и сводили всё вручную на бумаге.</dd>
+          <dt>Решение</dt><dd>Веб-приложение с пятью ролями и правами доступа: заказ, утверждение поставки, накладные, приёмка с расхождениями, остатки по 11 местам хранения и 53 позициям. Telegram-бот напоминает о дедлайнах и приёмке, база каждую ночь копируется.</dd>
+          <dt>Стек</dt><dd>Supabase (PostgreSQL), React, TypeScript, GitHub Actions</dd>
+          <dt>Статус</dt><dd>MVP закрыт 30.10.2026, до 10.11 дорабатывали по запросам закупок. Готовим пилот с двумя ресторанами.</dd>
+        </dl>
+      </div>
+      <div>
+        <div class="shots" data-g="app"></div>
+        <p class="small" style="margin-top:10px">Скриншоты демо на выдуманных данных.</p>
+      </div>
+    </article>
+
+    <article class="svc">
+      <div>
+        <h3>Приложение кассира</h3>
+        <p>Учёт блогеров, партнёров, промокодов и подарочных сертификатов по QR во всех шести ресторанах.</p>
+        <dl class="kv">
+          <dt>Было</dt><dd>Блогеров вели в Google Таблице, и касса видела изменения с задержкой. Сертификаты и купоны-извинения для гостей выдавали по устной договорённости, без учёта.</dd>
+          <dt>Решение</dt><dd>Кассир сканирует QR и видит тип гостя, лимит и остаток, вводит сумму чека, остаток пересчитывается сразу. QR-карточки для блогеров и розыгрышей генерирует навык Claude по моим макетам, их уже 52.</dd>
+          <dt>Стек</dt><dd>Google Apps Script, QR-сканер в браузере</dd>
+        </dl>
+      </div>
+      <div>
+        <div class="phone"><iframe src="demo/blogery.html" title="Демо приложения кассира" loading="lazy"></iframe></div>
+        <p class="small" style="margin-top:10px">Демо работает прямо здесь. Нажмите «Сканировать QR» или любой код в жёлтой плашке.</p>
+      </div>
+    </article>
+
+    <article class="svc">
+      <div>
+        <h3>База поставщиков и печать конвертов</h3>
+        <p>Официальные письма поставщикам и в госорганы уходят Белпочтой.</p>
+        <dl class="kv">
+          <dt>Было</dt><dd>Адреса на конвертах подписывали от руки.</dd>
+          <dt>Решение</dt><dd>Поиск по базе поставщиков, адрес встаёт в поля бланка, конверты собираются в очередь и печатаются пачкой. Координаты полей снял с шаблона конверта в Illustrator. Пользуются вся команда и бухгалтер.</dd>
+          <dt>Стек</dt><dd>Google Таблицы, Apps Script</dd>
+        </dl>
+      </div>
+      <div class="demo-card">
+        <p>Десктопное приложение, поэтому демо открывается в большом окне поверх страницы.</p>
+        <button class="btn" type="button" data-demo="demo/pochta.html" data-title="Демо базы поставщиков и конвертов">Открыть демо</button>
+        <p class="small">Найдите «упаковка» и откройте конверт. Печать в демо выключена.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="pad" id="experience">
+  <div class="wrap">
+    <div class="shead">
+      <div><p class="kicker">С 2018 года</p><h2>Опыт</h2></div>
+      <p>Подробное CV</p>
+    </div>
+
+    <div class="job">
+      <div class="when"><b>Salateira</b>ООО «ДаСпадобы», Минск<br>Июль 2025 – сейчас<br>Сеть из 6 ресторанов fast casual на фуд-кортах</div>
+      <div>
+        <p class="role">Специалист по маркетингу</p>
+        <ul>
+          <li>Веду Instagram и сайт полным циклом: контент-план, съёмка, монтаж Reels, дизайн, копирайтинг. За 10 месяцев аудитория выросла с 4&nbsp;500 до 6&nbsp;000 подписчиков.</li>
+          <li>Reels к 14 февраля набрал 71&nbsp;500 просмотров и 99 репостов. Кампании в Meta Ads настраиваю сам.</li>
+          <li>Работаю с UGC: подбираю креаторов по бартеру, ставлю ТЗ, принимаю контент. По тестам ролики с обычными гостями дают лучший отклик, чем блогерские.</li>
+          <li>Перевёл дизайн на AI-генерацию, затраты на дизайн снизились примерно в 5 раз.</li>
+          <li>Перезапустил доставку: заказов в месяц стало втрое больше, выручка канала выросла на 83&nbsp;%. Построил юнит-экономику доставки и точку безубыточности промо-механик.</li>
+          <li>Запустил сбор отзывов: таблички с QR на столах ведут в Telegram-бот. Рейтинг сети на Яндекс Картах и Google Maps вырос с 3,9 до 4,6.</li>
+          <li>Сайт: меню, акции, SEO-тексты и мета-описания, новости и статьи. Запустил допродажу модификаторов к блюдам.</li>
+          <li>Собрал навык Claude для документов по акциям на основе 32 документов компании. Комплект из приказа, правил и отчёта для бухгалтерии готов за 10 минут вместо нескольких часов. С октября 2026 так сделаны 17 документов.</li>
+          <li>Оцениваю акции в Python по выгрузкам SERVIO, сайта и Яндекс Еды. Чёрная пятница 2026: 219 сетов, выручка в зале +12&nbsp;% и чеков +10,6&nbsp;% к обычным выходным при том же среднем чеке, то есть рост дали новые гости.</li>
+          <li>Готовлю обучающие материалы: видео для поваров, памятку по вегетарианским блюдам и аллергенам на 44 ингредиента и 12 соусов, инструкции по методике TWI.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="job">
+      <div class="when"><b>Паритетбанк</b>Минск<br>Сентябрь 2024 – сентябрь 2025<br>Банк, 30+ отделений</div>
+      <div>
+        <p class="role">Бренд-менеджер, retail branding</p>
+        <ul>
+          <li>За год перевёл на новый фирменный стиль половину отделений: оформление, навигация, мерчендайзинг.</li>
+          <li>Открыл 4 новых отделения под ключ, от дизайн-проекта до мероприятия.</li>
+          <li>Вёл производство рекламной и сувенирной продукции: 50+ подрядчиков, тендеры. Сократил цикл закупки в 3 раза, первым в банке перевёл своё направление на ЭДО.</li>
+          <li>Регистрировал и продлевал товарные знаки, паспортизировал наружную рекламу.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="job">
+      <div class="when"><b>Potato Lab</b>Минск<br>Ноябрь 2024 – февраль 2025<br>Проект параллельно с банком</div>
+      <div>
+        <p class="role">Бренд-менеджер проекта</p>
+        <ul>
+          <li>Разработал айдентику на основе готового логотипа: бренд-платформа, визуальная система, адаптация под острова фуд-кортов, POSM.</li>
+          <li>Перевёл печатное меню и буклеты в digital, написал стандарты точки fast casual для масштабирования.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="job">
+      <div class="when"><b>«Изи Суп»</b>Минск<br>2018 – июль 2024<br>Сеть кафе, выросла с 4 до 8 точек</div>
+      <div>
+        <p class="role">Руководитель маркетинга, 2022–2024</p>
+        <ul>
+          <li>Прошёл путь от курьера, старшего смены и администратора до SMM-специалиста, маркетолога и руководителя маркетинга в управленческой команде сети.</li>
+          <li>Координировал 5 фрилансеров: дизайнер, SMM, копирайтер, видеограф, таргетолог.</li>
+          <li>Разработал маркетинговую стратегию и брендбук, запустил дегустации и инфлюенс-маркетинг, расширил меню в 2 раза.</li>
+          <li>Вывел суббренд Forever Young Kombucha в розничные сети и на маркетплейсы.</li>
+          <li>Встроил маркетинговые расходы в управленческий учёт, синхронизировал производство и точки в R-keeper.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="subh">Другие проекты</h3>
+    <div class="job">
+      <div class="when"><b>El Marb</b>2026<br>Сооснователь</div>
+      <div>
+        <p>B2B-сервисы для отделов продаж. Тендербот мониторит три тендерные площадки Беларуси и присылает закупки под каталог клиента. Картотека ПРО обновляет клиентскую базу и находит похожие компании.</p>
+        <p>Я отвечаю за продвижение, поиск клиентов и развитие функционала, разработку ведёт партнёр. Первому клиенту, поставщику электроинструмента, Тендербот за 1 июня 2026 нашёл 6 закупок на 54&nbsp;530 BYN.</p>
+      </div>
+    </div>
+    <div class="job">
+      <div class="when"><b>Расшифровка ТВ-шоу</b>2026</div>
+      <div>
+        <p>Навык Claude, который готовит многочасовую запись студийного шоу к монтажу: локальное распознавание речи (whisper.cpp), разметка спикеров по отпечаткам голоса, таймкоды 25 fps, метки по сценарию и docx по шаблону редакции.</p>
+      </div>
+    </div>
+
+    <h3 class="subh">Инструменты, образование, языки</h3>
+    <dl class="tools">
+      <dt>AI</dt><dd>Krea (Nano Banana, видеомодели), ChatGPT, Claude, Claude Code</dd>
+      <dt>Видео</dt><dd>Съёмка на iPhone 17, Final Cut Pro, After Effects</dd>
+      <dt>Дизайн</dt><dd>Figma, Illustrator, Photoshop, CorelDRAW</dd>
+      <dt>Маркетинг</dt><dd>Meta Ads, SEO, Яндекс Метрика, UGC и инфлюенс-маркетинг</dd>
+      <dt>Данные и разработка</dt><dd>Python, Google Apps Script, Supabase, React, Telegram-боты</dd>
+      <dt>Образование</dt><dd>БГУ, факультет журналистики, аудиовизуальная журналистика, 2021–2025, неоконченное высшее. Beyond Taylor, Школа стратегического лидерства, 2024</dd>
+      <dt>Языки</dt><dd>Белорусский и русский родные, английский B1, польский B1</dd>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="pad" id="contacts">
+  <div class="wrap">
+    <div>
+      <h2>Напишите мне</h2>
+      <div class="contacts" style="margin-top:0"><a href="https://t.me/wnszrmt">Telegram @wnszrmt</a><span class="nb">+375 29 811-89-14</span><span>ivansheremet.work@gmail.com</span></div>
+    </div>
+  </div>
+</footer>
+
+<dialog id="lb" aria-label="Просмотр работы">
+  <button class="x" type="button" data-close aria-label="Закрыть">×</button>
+  <button class="nav prev" type="button" aria-label="Предыдущая работа">‹</button>
+  <img alt="">
+  <p></p>
+  <button class="nav next" type="button" aria-label="Следующая работа">›</button>
+</dialog>
+
+<dialog id="md" class="modal" aria-label="Демо">
+  <div class="bar"><span></span><button type="button" data-close>Закрыть</button></div>
+  <div class="body"></div>
+</dialog>
+
+<script>
+{
+  const G = {
+    ai: [['ai-buckthorn','Напиток от шефа: облепиха'],['ai-lingon','Узвар из брусники и груши'],['ai-orange','Фреш из апельсинов'],['ai-cherry','Напиток от шефа: вишня'],['ai-apples','«Тут не было яблок!»'],['ai-pantone','Розыгрыш с брендом одежды: холодник в цвет Pantone'],['ai-globe','Снежный шар с графиком работы на праздники']],
+    chars: [['ch-boulini','Боулини Буддини'],['ch-pastatello','Пастателло Тралалло'],['ch-salatini','Салатини Тортилла'],['ch-sup','Суп Суп Суп Сахур']],
+    ny: [['ny-104','Салат'],['ny-105','Боул'],['ny-106','Суп'],['ny-107','Салат с лососем'],['ny-108','Салат с яйцом']],
+    ing: [['ing-orange','Мистер Оранж'],['ing-olives','Маслинки не понимают'],['ing-black','Мисс Блэк пояснит'],['ing-carrots','Морковки'],['ing-tomato','Томат'],['ing-basil','Томаты и базилик'],['ing-organs','Органы спят после сытного обеда'],['ing-raffle','Розыгрыш']],
+    mock: [['mk-menu','Обложка меню'],['mk-box','Коробка для доставки'],['mk-bag','Пакет в городе'],['ai-dna','«ДНК твоего вкуса»: конструктор блюд'],['ai-mother','День матери']],
+    light: [['light-0','Обложка серии'],['light-1','Лайт-боул с мясом'],['light-2','Лайт-боул с тунцом'],['light-3','Лайт-боул с курицей'],['light-4','Паста брио'],['light-5','Томатный суп'],['light-6','Томат-базилик']],
+    lightw: [['light-wide','Горизонтальная версия для экранов']],
+    promo: [['promo-1plus1','Два блюда по цене одного'],['promo-lunch','Ланч-комбо'],['promo-bf','Black Friday'],['promo-hits','4 хита по 14 рублей'],['promo-juice','Напиток в подарок по промокоду'],['promo-caesar','Цезарь в подарок за регистрацию на сайте'],['qr-feedback','Табличка на столы: QR ведёт в бот отзывов']],
+    bowls: [['bowl-chicken','Боул с курицей'],['bowl-tuna','Боул с тунцом'],['bowl-bacon','Боул с беконом'],['bowl-asia','Боул с курицей по-азиатски']],
+    ban: [['ban-delivery','Бесплатная доставка'],['ban-autumn','Салат в подарок по промокоду'],['ban-autumn2','Паста брио за 5 рублей'],['ban-raffle','Розыгрыш 10 сетов'],['ban-prices','«Топим цены» по четвергам'],['ban-ny','График работы на Новый год']],
+    plmenu: [['pl-menu1','Драники и бабка'],['pl-menu2','Картофель фри'],['pl-menu3','Салаты']],
+    plban: [['pl-b1','Грибной суп'],['pl-b2','Картофель фри'],['pl-b3','Картофельный салат'],['pl-b4','Драники со сметаной'],['pl-b5','Бабка картофельная'],['pl-b6','Холодник']],
+    plimg: [['pl-i1','#техносмак'],['pl-i2','#драник'],['pl-i3','#ПаТата'],['pl-i4','Новая история'],['pl-i5','Классический и цифровой'],['pl-i6','Персонаж бренда']],
+    plbook: [['pl-booklet1','Буклет А3, первая сторона'],['pl-booklet2','Буклет А3, вторая сторона'],['pl-sticker','Наклейка на холодильник']],
+    app: [['app-order','Ресторан собирает заказ'],['app-approve','Закупки утверждают поставку'],['app-route','Маршрут водителя']]
+  };
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.querySelectorAll('[data-g]').forEach(box => {
+    const g = box.dataset.g;
+    box.innerHTML = G[g].map(([f, cap], i) =>
+      `<figure><button type="button" data-g="${g}" data-i="${i}" aria-label="Открыть: ${esc(cap)}"><img src="media/${f}.jpg" alt="${esc(cap)}" loading="lazy"></button><figcaption>${esc(cap)}</figcaption></figure>`).join('');
+  });
+
+  // просмотр картинок
+  const lb = document.getElementById('lb'), lbImg = lb.querySelector('img'), lbCap = lb.querySelector('p');
+  let cur = null, idx = 0;
+  const show = () => { const [f, cap] = G[cur][idx]; lbImg.src = `media/${f}.jpg`; lbImg.alt = cap; lbCap.textContent = cap;
+    const many = G[cur].length > 1; lb.querySelectorAll('.nav').forEach(b => b.hidden = !many); };
+  const step = d => { idx = (idx + d + G[cur].length) % G[cur].length; show(); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('figure button[data-g]');
+    if (b) { cur = b.dataset.g; idx = +b.dataset.i; show(); lb.showModal(); return; }
+    const d = e.target.closest('[data-demo]');
+    if (d) openDemo(d.dataset.demo, d.dataset.title);
+  });
+  lb.querySelector('.prev').addEventListener('click', () => step(-1));
+  lb.querySelector('.next').addEventListener('click', () => step(1));
+  lb.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+  lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+
+  // демо в окне поверх страницы
+  const md = document.getElementById('md');
+  function openDemo(src, title) {
+    md.querySelector('.bar span').textContent = title + '. Данные выдуманы';
+    md.querySelector('.body').innerHTML = `<iframe src="${esc(src)}" title="${esc(title)}"></iframe>`;
+    md.showModal();
+  }
+  md.addEventListener('close', () => { md.querySelector('.body').innerHTML = ''; });
+  md.addEventListener('click', e => { if (e.target === md) md.close(); });
+  document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  // вкладки
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const pick = t => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }); };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t));
+    t.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus(); } });
+  });
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const v = document.querySelector('.hero video'); v.removeAttribute('autoplay'); v.pause(); v.controls = true;
+  }
+}
+</script>
+</body>
+</html>

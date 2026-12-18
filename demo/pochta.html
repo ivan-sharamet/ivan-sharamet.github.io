@@ -1,0 +1,1564 @@
+<!--
+  Salateira · Почтовые отправления (suppliers.html)
+  Версия 1.6
+
+  1.0 — поиск по базе, добавление поставщика, конверт DL
+  1.1 — вкладки (база / разовое письмо / новый поставщик), очередь на печать пачкой
+  1.2 — конверт переоформлен по образцу Белпочты (вёрстка в реальных мм вместо
+        адаптивных cqw-единиц, которые давали хаотично крупный текст на печати),
+        индекс распознаётся из любого места адреса, починены стили полей формы
+  1.3 — конверт больше не печатает разметку (Каму/Куды, линии, рамка индекса) —
+        она уже есть на бланке, печатается только текст; очередь на печать
+        сохраняется в localStorage (переживает закрытие вкладки/перезагрузку
+        на этом же компьютере); добавлены логотип и фавикон
+  1.4 — печать переведена на изолированный #print-root — устранён баг со
+        случайным числом страниц и дублями письма (был из-за visibility:hidden
+        + position:fixed); адрес получателя и отправителя теперь строится из
+        отдельных полей (город/индекс/область/улица) в гарантированном
+        порядке вместо разбора одной строки — старые записи без этих полей
+        по-прежнему работают через прежний разбор индекса как запасной вариант
+  1.5 — починен реальный баг пустого конверта: Google Таблица отдаёт числовые
+        ячейки (индекс, УНП) как числа, а не строки, .trim() на них падал и
+        обрывал сборку конверта целиком — теперь везде явное приведение к
+        строке, плюс сборка обёрнута в try/catch с понятным сообщением вместо
+        тихой пустой страницы; добавлен раздел "Каталог поставщиков" —
+        отдельный полноширинный вид всей базы карточками, без необходимости
+        открывать саму Google Таблицу
+  1.6 — редактирование существующих поставщиков прямо из каталога (кнопка
+        "Редактировать" → та же форма, но обновляет строку по ID вместо
+        добавления новой); добавлено поле "Статус" в форму — без него оно
+        тихо затиралось бы пустым при сохранении; Code.gs теперь поддерживает
+        action:'update' с проверкой на дубликаты, исключающей саму
+        редактируемую строку — требуется обновить версию развёртывания
+        (Управление развёртываниями → редактировать → Новая версия)
+  1.7 — координаты откалиброваны по реальной тестовой печати: отступ
+        отправителя слева, сдвиг блока получателя вправо, блок индекса
+        вынесен на фиксированные координаты (134мм/27мм от левого/нижнего
+        края, 30×7мм, ячейка 5×7мм) — больше не зависит от того, на сколько
+        строк перенеслись имя/адрес выше; весь текст на конверте — чистый
+        чёрный (#000), без зелёных/серых акцентов, под чёрно-белую печать
+  1.8 — область больше не наезжает на индекс: раньше она текла в общем потоке
+        сразу под улицей и на длинных значениях (сельсовет/район/область
+        одной строкой) залезала на блок индекса. Теперь область — отдельный
+        фиксированный блок строго под индексом, растёт вниз и не зависит
+        от того, где закончился адрес выше. Справа от индекса — только город.
+  1.9 — длинное название + длинный адрес вместе больше не наезжают на блок
+        индекса: раньше имя/улица просто текли вниз без ограничения высоты.
+        Теперь после вставки конверта в DOM реально измеряется высота этого
+        текста, и если она не влезает в промежуток до индекса — кегль имени
+        и адреса, межстрочный интервал и отступ между ними пошагово
+        уменьшаются (до 7 ступеней), пока текст не перестанет наезжать;
+        работает и в предпросмотре, и при пакетной печати каждого конверта
+        отдельно, с ожиданием загрузки шрифта перед измерением. Также правое
+        поле конверта (служебный блок и блок получателя) увеличено на 5мм —
+        принтер не всегда пропечатывал текст у самого края.
+  2.0 — конверт полностью пересобран 1:1 по шаблону «образец конверта»
+        (Illustrator): один SVG в мм, каждая строка стоит на своей базовой
+        линии бланка. У каждого поля свои фиксированные строки: «Каму» — 2,
+        «Куды» — 2, город — справа от индекса, область/район — 2 строки под
+        ним. Текст никогда не переходит в чужие строки: если не влезает —
+        уменьшается кегль (12pt → до 7pt), в крайнем случае строка
+        поджимается по ширине. Перенос — по возможности после запятой
+        (улица, дом / помещение). Шрифты: Arial, Arial Bold, индекс —
+        Courier New Bold 24pt по ячейке. Ширина считается через canvas, так
+        что работает и при пакетной печати (в 1.9 подгонка в скрытом
+        #print-root не срабатывала). Линии бланка видны в предпросмотре, но
+        не печатаются. Исправлен «+» в поиске: в очередь попадал поставщик
+        без индекса/города/области. Обратный адрес — 3 строки по шаблону.
+-->
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Salateira · Почтовые отправления</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2338B04C'/%3E%3Ctext x='32' y='45' font-family='Arial, Helvetica, sans-serif' font-weight='800' font-size='38' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Шрифт: Manrope как временная замена. Смените на Cygre, когда добавите
+     @font-face с реальными файлами шрифта (Cygre-Regular/SemiBold/Bold/Black). */
+
+  :root{
+    --green:#38B04C;
+    --green-dark:#276438;
+    --lime:#A1FF00;
+    --ink:#14261A;
+    --muted:#5E6F63;
+    --paper:#FFFEFB;
+    --line:#DCE4DE;
+    --bg:#F4F7F4;
+    --red:#DC394B;
+    --radius:10px;
+    /* Координаты текста на конверте — в JS, объект ENV_LAYOUT (мм, по шаблону). */
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Manrope', system-ui, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .app{ max-width:1220px; margin:0 auto; padding:28px 24px 80px; }
+
+  header.top{ display:flex; align-items:center; gap:14px; margin-bottom:22px; }
+  .logo-mark{ height:24px; width:auto; display:block; flex:0 0 auto; }
+  header.top h1{ font-size:1.3rem; font-weight:800; margin:0; letter-spacing:-0.01em; }
+  header.top .sub{ font-size:0.83rem; color:var(--muted); margin-top:2px; }
+  .sync{ margin-left:auto; text-align:right; font-size:0.78rem; color:var(--muted); display:flex; align-items:center; gap:10px; }
+  .version-tag{ font-size:0.7rem; color:var(--muted); background:#EEF2EF; border-radius:999px; padding:3px 9px; }
+  .sync button{ border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; font-size:0.78rem; font-family:inherit; color:var(--ink); cursor:pointer; }
+  .sync button:hover{border-color:var(--green);}
+
+  /* tabs */
+  .tabs{ display:flex; gap:6px; margin-bottom:18px; flex-wrap:wrap; }
+  .tab-btn{
+    font-family:inherit; font-size:0.86rem; font-weight:600;
+    padding:9px 16px; border-radius:999px; border:1.5px solid var(--line);
+    background:#fff; color:var(--muted); cursor:pointer;
+  }
+  .tab-btn.active{ background:var(--green); border-color:var(--green); color:#fff; }
+  .tab-btn:not(.active):hover{ border-color:var(--green); color:var(--ink); }
+
+  .layout{ display:grid; grid-template-columns:minmax(300px, 400px) 1fr; gap:22px; align-items:start; }
+  @media (max-width:900px){ .layout{grid-template-columns:1fr;} }
+
+  .panel{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
+  .panel + .panel{ margin-top:18px; }
+  .mode-panel{ display:none; }
+  .mode-panel.active{ display:block; }
+
+  h2.panel-title{ font-size:1rem; font-weight:700; margin:0 0 14px; }
+
+  /* search */
+  .search-box{position:relative;}
+  .search-box input[type=text]{
+    width:100%; font-family:inherit; font-size:1rem; padding:12px 14px;
+    border:1.5px solid var(--line); border-radius:8px; outline:none; transition:border-color .15s;
+  }
+  .search-box input[type=text]:focus{border-color:var(--green);}
+  .results{ margin-top:10px; display:flex; flex-direction:column; gap:4px; max-height:380px; overflow-y:auto; }
+  .result-item{ text-align:left; background:none; border:none; border-radius:8px; padding:10px 12px; cursor:pointer; font-family:inherit; color:var(--ink); display:flex; align-items:flex-start; gap:8px; }
+  .result-item:hover{background:#EEF7EF;}
+  .result-item .r-info{flex:1 1 auto; min-width:0;}
+  .result-item .name{font-weight:600; font-size:0.92rem;}
+  .result-item .addr{font-size:0.8rem; color:var(--muted); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .result-item mark{background:var(--lime); color:var(--ink); border-radius:2px; padding:0 1px;}
+  .qadd-btn{
+    flex:0 0 auto; width:26px; height:26px; border-radius:6px; border:1.5px solid var(--line);
+    background:#fff; color:var(--green-dark); font-weight:800; font-size:0.95rem; cursor:pointer; line-height:1;
+  }
+  .qadd-btn:hover{border-color:var(--green); background:#EEF7EF;}
+  .empty-hint{ font-size:0.85rem; color:var(--muted); padding:10px 4px 4px; }
+
+  /* generic form */
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
+  @media (max-width:600px){.form-grid{grid-template-columns:1fr;}}
+  .field{display:flex; flex-direction:column; gap:4px;}
+  .field.wide{grid-column:1 / -1;}
+  .field label{font-size:0.8rem; color:var(--muted);}
+  .field label .req{color:var(--red);}
+  .field input, .field select, .field textarea{
+    font-family:inherit; font-size:0.92rem; padding:9px 10px; width:100%;
+    border:1.5px solid var(--line); border-radius:7px; outline:none;
+    background:#fff; color:var(--ink);
+    appearance:none; -webkit-appearance:none; -moz-appearance:none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--green);}
+  .field textarea{resize:vertical; min-height:56px;}
+  .field select{
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%235E6F63'/></svg>");
+    background-repeat:no-repeat; background-position:right 12px center; padding-right:30px;
+  }
+  .form-section{margin-bottom:18px;}
+  .form-section h3{ font-size:0.8rem; font-weight:700; color:var(--green-dark); margin:0 0 10px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .form-footer{ display:flex; align-items:center; gap:12px; margin-top:6px; flex-wrap:wrap; }
+  .form-msg{font-size:0.85rem;}
+  .form-msg.err{color:var(--red);}
+  .form-msg.ok{color:var(--green-dark);}
+  .hint{font-size:0.78rem; color:var(--muted); margin-top:4px;}
+
+  .dup-banner{
+    background:#FFF6E5; border:1px solid #F0D998; border-radius:8px; padding:12px 14px;
+    font-size:0.86rem; margin-bottom:14px; display:flex; flex-direction:column; gap:8px;
+  }
+  .dup-banner .actions{display:flex; gap:8px;}
+
+  .btn{ font-family:inherit; font-size:0.88rem; font-weight:700; padding:10px 18px; border-radius:8px; border:none; cursor:pointer; }
+  .btn-primary{background:var(--green); color:#fff;}
+  .btn-primary:hover{background:var(--green-dark);}
+  .btn-secondary{background:#fff; border:1.5px solid var(--line); color:var(--ink);}
+  .btn-secondary:hover{border-color:var(--green);}
+  .btn-ghost{background:none; border:none; color:var(--muted); font-weight:600; cursor:pointer; font-family:inherit; font-size:0.82rem;}
+  .btn-ghost:hover{color:var(--red);}
+
+  /* stage / preview */
+  .stage-empty{ color:var(--muted); font-size:0.9rem; padding:36px 10px; text-align:center; border:1.5px dashed var(--line); border-radius:var(--radius); }
+
+  .letter-type-row{ display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .letter-type-row label{font-size:0.82rem; color:var(--muted);}
+  .letter-type-row select{ font-family:inherit; font-size:0.86rem; padding:7px 10px; border:1.5px solid var(--line); border-radius:7px; }
+
+  .envelope-wrap{display:flex; flex-direction:column; gap:14px;}
+
+  /* Конверт вёрстается в реальных мм (220×110), как физический объект,
+     а на экране просто масштабируется через transform — так пропорции
+     текста и полей всегда 1:1 с тем, что уйдёт на печать.
+     На бланке уже пропечатана вся разметка (линии, "Каму"/"Куды", рамка
+     индекса) — здесь только сами реквизиты, без единой лишней линии. */
+  .envelope-preview-wrap{
+    position:relative; width:100%; max-width:680px; overflow:hidden;
+    border:1px solid #C9D2CB; border-radius:4px;
+    box-shadow:0 1px 3px rgba(0,0,0,.08), 0 8px 24px rgba(20,38,26,.06);
+    background:var(--paper);
+  }
+  .envelope-face{ position:relative; color:#000; }
+  #envelope.envelope-face{ width:220mm; height:110mm; transform-origin:top left; background:var(--paper); }
+
+  /* Конверт рисуется одним SVG в системе координат 220×110 (1 единица = 1 мм).
+     Текст ставится по базовой линии (y = базовая линия строки), как в
+     шаблоне — никаких line-height и "плавающих" блоков, поэтому ничто не
+     может ни на что наехать. Шрифты — системные, есть на Windows и Mac. */
+  .env-svg{ display:block; width:220mm; height:110mm; overflow:visible; }
+  .env-svg text{ fill:#000; font-family:Arial, 'Liberation Sans', Helvetica, sans-serif; }
+  .env-svg .t-bold{ font-weight:700; }
+  .env-svg .t-index{ font-family:'Courier New', 'Liberation Mono', Courier, monospace; font-weight:700; }
+  /* Линии бланка — только для предпросмотра на экране, на печать не идут
+     (на конверте они уже пропечатаны). */
+  .env-svg .env-guide{ stroke:#B9C4BC; stroke-width:0.26; fill:none; }
+
+  .env-actions{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+  .detail-card{ margin-top:16px; border-top:1px solid var(--line); padding-top:14px; display:grid; grid-template-columns:repeat(2, 1fr); gap:10px 24px; font-size:0.85rem; }
+  @media (max-width:520px){.detail-card{grid-template-columns:1fr;}}
+  .detail-card .f-label{color:var(--muted); font-size:0.74rem;}
+  .detail-card .f-val{font-weight:500;}
+
+  /* queue tray */
+  #queue-panel{ display:none; }
+  #queue-panel.has-items{ display:block; }
+  .queue-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .queue-header h2{margin:0;}
+  .queue-list{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+  .queue-item{ display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:0.85rem; }
+  .queue-item .qi-info{flex:1 1 auto; min-width:0;}
+  .queue-item .qi-name{font-weight:600;}
+  .queue-item .qi-addr{color:var(--muted); font-size:0.78rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .queue-item select{font-family:inherit; font-size:0.78rem; padding:4px 6px; border:1px solid var(--line); border-radius:6px;}
+  .queue-item .qi-remove{background:none; border:none; color:var(--muted); font-size:1.1rem; cursor:pointer; line-height:1; padding:2px 4px;}
+  .queue-item .qi-remove:hover{color:var(--red);}
+  .queue-actions{display:flex; gap:10px;}
+
+  /* --- каталог поставщиков --- */
+  .directory-header{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+  .dir-search-input{
+    width:100%; font-family:inherit; font-size:0.95rem; padding:11px 14px;
+    border:1.5px solid var(--line); border-radius:8px; outline:none; margin-bottom:16px; background:#fff;
+  }
+  .dir-search-input:focus{border-color:var(--green);}
+  .dir-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:12px; }
+  .dir-card{ border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .dir-card .dc-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:4px; }
+  .dir-card .dc-name{ font-weight:700; font-size:0.95rem; }
+  .dir-card .dc-status{ font-size:0.7rem; padding:2px 9px; border-radius:999px; background:#EEF7EF; color:var(--green-dark); white-space:nowrap; }
+  .dir-card .dc-status.inactive{ background:#FBEAEC; color:var(--red); }
+  .dir-card .dc-meta{ font-size:0.8rem; color:var(--muted); margin-bottom:8px; }
+  .dir-card .dc-row{ font-size:0.82rem; margin-bottom:2px; }
+  .dir-card .dc-row .dc-label{ color:var(--muted); }
+  .dir-card .dc-actions{ margin-top:10px; }
+  .dir-card .dc-actions button{ font-size:0.8rem; padding:6px 12px; }
+  .dir-empty{ color:var(--muted); font-size:0.9rem; padding:30px; text-align:center; grid-column:1/-1; }
+
+  #print-root{ display:none; }
+
+  @media print{
+    .app{ display:none; }
+    #print-root{ display:block; }
+    #print-root .envelope-page{ width:220mm; height:110mm; background:transparent; overflow:hidden; }
+    .env-svg .env-guide{ display:none; }
+    #print-root .envelope-page:not(:last-child){ page-break-after:always; }
+    @page{ size:220mm 110mm; margin:0; }
+  }
+#demo-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);background:#1d1c1a;color:#fff;font:500 14px/1.4 system-ui,sans-serif;padding:12px 16px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}#demo-toast.on{opacity:1}
+@media (max-width:700px){header.top{flex-wrap:wrap}.sync{margin-left:0;width:100%;justify-content:flex-start}.app{padding:18px 14px 60px}}
+</style>
+</head>
+<body>
+<div style="background:#FFF5DC;color:#6B4E00;font:600 14px/1.4 Manrope,sans-serif;padding:10px 16px;text-align:center;border-bottom:1px solid #F0DFA8">Демо-версия для портфолио. Поставщики, УНП и контакты выдуманы, настоящая база не подключена. Найдите «упаковка» или «рыба», откройте конверт и добавьте его в очередь. Печать в демо выключена.</div>
+
+<div id="print-root" aria-hidden="true"></div>
+
+<div class="app">
+
+  <header class="top">
+    <svg class="logo-mark" viewBox="0 0 1059 188" xmlns="http://www.w3.org/2000/svg" aria-label="Salateira">
+      <path d="M611.586 107.247C617.466 33.8785 734.55 28.51 738.384 107.247C738.384 120.54 732.509 125.577 714.354 126.676H646.098C646.098 153.262 666.549 172.691 697.226 159.397C706.94 153.773 712.564 146.301 717.677 143.037C729.692 135.368 742.162 148.332 734.805 159.397C703.361 206.691 601.105 195.699 611.586 107.247ZM551.401 2.06641C560.578 2.06654 568.017 9.50577 568.017 18.6826V53.4678H583.643C590.138 53.4679 595.403 58.733 595.403 65.2275C595.403 71.722 590.138 76.9872 583.643 76.9873H568.017V149.798C569.105 157.145 571.859 158.706 574.615 159.854C577.938 160.877 582.796 161.464 593.277 158.064C603.758 154.666 616.028 172.892 595.322 182.351C574.615 191.809 533.713 188.997 534.735 153.463L534.804 153.449C534.791 153.181 534.785 152.91 534.785 152.639V76.9873H526.379C519.885 76.9873 514.62 71.7221 514.62 65.2275C514.62 58.733 519.885 53.4678 526.379 53.4678H534.785V18.6826C534.785 9.50569 542.224 2.06641 551.401 2.06641ZM783.589 50.1328C792.766 50.133 800.205 57.5722 800.206 66.749V170.028C800.205 179.205 792.766 186.644 783.589 186.645C774.412 186.645 766.973 179.205 766.973 170.028V66.749C766.973 57.5721 774.412 50.1328 783.589 50.1328ZM850.588 50.1328C859.765 50.1328 867.204 57.5721 867.205 66.749V68.8203C878.771 46.6922 897.178 47.8161 912.415 54.3105C937.723 64.0246 922.128 88.4264 907.045 82.9424C877.779 72.3012 869.743 84.3673 867.205 129.686V170.028C867.204 179.205 859.765 186.645 850.588 186.645C841.412 186.644 833.972 179.205 833.972 170.028V66.749C833.972 57.5722 841.412 50.133 850.588 50.1328ZM336.192 0C345.369 4.01144e-07 352.808 7.4391 352.808 16.6162V170.001C352.808 179.178 345.369 186.617 336.192 186.617C327.015 186.617 319.576 179.178 319.576 170.001V16.6162C319.576 7.4392 327.015 0.000164922 336.192 0ZM172.831 73.6973C186.635 44.8099 284.545 34.5843 284.545 88.5244L286.335 150.134C288.015 158.223 291.666 165.459 291.666 171.097C291.665 188.48 268.44 195.127 255.147 167.518C233.929 182.089 218.846 190.526 190.214 183.879C155.192 171.608 152.38 126.103 190.214 113.321L252.846 99.0059C252.846 62.705 206.065 70.8853 197.628 88.5244C187.358 109.998 160.211 100.105 172.831 73.6973ZM388.629 73.6973C402.434 44.8099 500.344 34.5843 500.344 88.5244L502.134 150.134C503.814 158.223 507.464 165.459 507.464 171.097C507.464 188.48 484.239 195.127 470.946 167.518C449.728 182.089 434.645 190.526 406.013 183.879C370.99 171.608 368.178 126.103 406.013 113.321L468.645 99.0059C468.645 62.705 421.864 70.8853 413.427 88.5244C403.157 109.998 376.01 100.105 388.629 73.6973ZM3.59721 46.8545C3.59721 -7.59644 117.868 -19.6115 134.485 38.9297C139.086 59.8927 110.551 74.4792 101.252 46.8545C92.5596 21.0354 44.7549 17.712 37.3413 46.8545C35.8076 73.186 92.3796 73.4214 112.755 83.4121C152.38 102.841 151.869 151.923 117.869 174.675C85.1468 194.615 9.98783 191.037 0.528848 140.42C-4.1049 115.623 23.0256 107.953 30.6949 128.148C44.7548 159.337 70.0459 163.419 90.771 154.99C108.893 147.62 112.5 117.978 90.771 111.531C35.2011 95.0457 3.59722 93.6373 3.59721 46.8545ZM939.535 73.4414C953.339 44.5541 1051.25 34.3286 1051.25 88.2686L1053.04 149.878C1054.72 157.967 1058.37 165.203 1058.37 170.841C1058.37 188.224 1035.15 194.871 1021.85 167.262C1000.63 181.833 985.55 190.27 956.918 183.623C921.896 171.352 919.084 125.849 956.918 113.066L1019.55 98.75C1019.55 62.4493 972.769 70.6295 964.333 88.2686C954.062 109.742 926.915 99.8493 939.535 73.4414ZM252.846 119.201C232.395 126.615 213.733 128.532 207.086 131.472C193.793 137.351 194.56 154.991 207.086 161.638C223.703 169.051 250.801 157.548 252.846 134.54V119.201ZM468.645 119.201C448.194 126.615 429.532 128.532 422.885 131.472C409.592 137.351 410.359 154.991 422.885 161.638C439.502 169.051 466.6 157.548 468.645 134.54V119.201ZM1019.55 118.945C999.099 126.359 980.438 128.277 973.792 131.217C960.498 137.097 961.265 154.735 973.792 161.382C990.408 168.795 1017.51 157.292 1019.55 134.284V118.945ZM676.775 73.7578C658.369 73.7578 649.166 85.2621 646.098 107.247H706.173C704.128 87.0516 695.692 73.7578 676.775 73.7578ZM783.594 2.06641C792.771 2.06644 800.211 9.50571 800.211 18.6826C800.211 27.8597 792.771 35.2988 783.594 35.2988H783.055C773.878 35.2988 766.439 27.8597 766.439 18.6826C766.439 9.50569 773.878 2.06641 783.055 2.06641H783.594Z" fill="#38B04C"/>
+    </svg>
+    <div>
+      <h1>Почтовые отправления</h1>
+      <div class="sub">Поставщик из базы, разовое письмо или новая карточка — конверт готов к печати</div>
+    </div>
+    <div class="sync">
+      <span class="version-tag">v2.0 демо</span>
+      <span id="sync-time">загрузка…</span>
+      <button id="refresh-btn" type="button">Обновить</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="base" data-view="compose" type="button">Из базы</button>
+    <button class="tab-btn" data-tab="guest" data-view="compose" type="button">Разовое письмо</button>
+    <button class="tab-btn" data-tab="new" data-view="compose" type="button">+ Новый поставщик</button>
+    <button class="tab-btn" data-tab="directory" data-view="directory" type="button">Каталог поставщиков</button>
+  </div>
+
+  <div class="layout" id="compose-view">
+
+    <!-- LEFT column -->
+    <div>
+      <!-- TAB: base search -->
+      <div class="panel mode-panel active" id="tab-base">
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="Начните вводить название поставщика…" autocomplete="off">
+          <div class="results" id="results"></div>
+          <div class="empty-hint" id="empty-hint" style="display:none;">Совпадений нет — можно добавить нового поставщика во вкладке справа сверху.</div>
+        </div>
+      </div>
+
+      <!-- TAB: guest / one-off -->
+      <div class="panel mode-panel" id="tab-guest">
+        <h2 class="panel-title">Разовое письмо</h2>
+        <div class="hint" style="margin-bottom:14px;">Не сохраняется в базу поставщиков — для ответов на жалобы и разовых адресатов.</div>
+        <div class="form-grid">
+          <div class="field wide">
+            <label>Получатель <span class="req">*</span></label>
+            <input type="text" id="guest-name" placeholder="Иванову Ивану Ивановичу">
+          </div>
+          <div class="field wide">
+            <label>Улица, дом, помещение <span class="req">*</span></label>
+            <input type="text" id="guest-street" placeholder="ул. Маяковского, д. 97, кв. 5">
+          </div>
+          <div class="field">
+            <label>Индекс</label>
+            <input type="text" id="guest-postal" placeholder="220028" maxlength="6">
+          </div>
+          <div class="field">
+            <label>Город</label>
+            <input type="text" id="guest-city" value="Минск">
+          </div>
+          <div class="field wide" id="guest-region-wrap" style="display:none;">
+            <label>Область</label>
+            <input type="text" id="guest-region" placeholder="Заполняется, если город не Минск">
+          </div>
+        </div>
+        <div class="hint">Кому — на первых строчках, улица/дом — следом, индекс и город — последней строкой конверта.</div>
+        <div class="form-footer" style="margin-top:14px;">
+          <button type="button" class="btn btn-primary" id="guest-preview-btn">Показать конверт</button>
+          <button type="button" class="btn btn-secondary" id="guest-queue-btn">Добавить в очередь</button>
+        </div>
+      </div>
+
+      <!-- TAB: new supplier -->
+      <div class="panel mode-panel" id="tab-new">
+        <h2 class="panel-title" id="new-form-title">Новый поставщик</h2>
+        <div id="dup-banner-slot"></div>
+        <form id="add-form">
+          <div class="form-section">
+            <h3>Идентификация</h3>
+            <div class="form-grid">
+              <div class="field wide">
+                <label>Полное название <span class="req">*</span></label>
+                <input type="text" name="Полное название" required placeholder="ООО «Пример Поставки»">
+              </div>
+              <div class="field">
+                <label>Форма</label>
+                <input type="text" name="Форма" placeholder="ООО, ИП, УП…">
+              </div>
+              <div class="field">
+                <label>УНП</label>
+                <input type="text" name="УНП" placeholder="123456789">
+              </div>
+              <div class="field">
+                <label>Категория</label>
+                <input type="text" name="Категория" placeholder="Продукты, упаковка…">
+              </div>
+              <div class="field">
+                <label>Куратор</label>
+                <input type="text" name="Куратор" placeholder="Кто ведёт со стороны Salateira">
+              </div>
+              <div class="field">
+                <label>Статус</label>
+                <select name="Статус">
+                  <option>Активный</option>
+                  <option>На паузе</option>
+                  <option>Расторгнут</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Адреса</h3>
+            <div class="form-grid">
+              <div class="field wide">
+                <label>Юридический адрес</label>
+                <input type="text" name="Юридический адрес">
+              </div>
+              <div class="field wide">
+                <label>Улица, дом, помещение <span class="req">*</span></label>
+                <input type="text" name="Почтовый адрес" required placeholder="ул. Маяковского, д. 97, кв. 5">
+              </div>
+              <div class="field">
+                <label>Индекс</label>
+                <input type="text" name="Индекс" placeholder="220028" maxlength="6">
+              </div>
+              <div class="field">
+                <label>Город</label>
+                <input type="text" name="Город" id="new-city" value="Минск">
+              </div>
+              <div class="field wide" id="new-region-wrap" style="display:none;">
+                <label>Область</label>
+                <input type="text" name="Область" placeholder="Заполняется, если город не Минск">
+              </div>
+            </div>
+            <div class="hint">Индекс и город нужны, чтобы конверт собрался правильно — без них попробуем распознать их в адресе автоматически, но лучше указать явно.</div>
+          </div>
+
+          <div class="form-section">
+            <h3>Контакты</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label>Контактное лицо</label>
+                <input type="text" name="Контактное лицо">
+              </div>
+              <div class="field">
+                <label>Телефон</label>
+                <input type="text" name="Телефон">
+              </div>
+              <div class="field wide">
+                <label>Email</label>
+                <input type="email" name="Email">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Финансы</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label>Расчётный счёт</label>
+                <input type="text" name="Расчётный счёт">
+              </div>
+              <div class="field">
+                <label>Банк</label>
+                <input type="text" name="Банк">
+              </div>
+              <div class="field">
+                <label>БИК</label>
+                <input type="text" name="БИК">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Прочее</h3>
+            <div class="form-grid">
+              <div class="field wide">
+                <label>Примечания</label>
+                <textarea name="Примечания"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <button type="submit" class="btn btn-primary" id="submit-btn">Добавить и подготовить конверт</button>
+            <button type="button" class="btn btn-secondary" id="cancel-edit-btn" style="display:none;">Отменить редактирование</button>
+            <span class="form-msg" id="form-msg"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT: stage -->
+    <div>
+      <div class="panel">
+        <h2 class="panel-title" id="stage-title">Конверт</h2>
+        <div id="stage-empty" class="stage-empty">Выберите поставщика или заполните разовое письмо — здесь появится готовый к печати конверт.</div>
+
+        <div id="envelope-area" class="envelope-wrap" style="display:none;">
+          <div class="letter-type-row">
+            <label for="letter-type-select">Тип отправления</label>
+            <select id="letter-type-select">
+              <option>Простое</option>
+              <option>Заказное с простым уведомлением</option>
+              <option>Заказное с заказным уведомлением</option>
+            </select>
+          </div>
+
+          <div id="envelope-preview-wrap" class="envelope-preview-wrap">
+            <div id="envelope" class="envelope-face"></div>
+          </div>
+
+          <div class="env-actions">
+            <button class="btn btn-primary" id="print-btn" type="button">Напечатать</button>
+            <button class="btn btn-secondary" id="queue-btn" type="button">Добавить в очередь</button>
+            <span style="font-size:0.78rem; color:var(--muted);">В диалоге печати — формат 220×110мм / DL</span>
+          </div>
+
+          <div class="detail-card" id="detail-card"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="queue-panel">
+        <div class="queue-header">
+          <h2 class="panel-title">Очередь на печать (<span id="queue-count">0</span>)</h2>
+          <button class="btn-ghost" id="queue-clear-btn" type="button">Очистить</button>
+        </div>
+        <div class="queue-list" id="queue-list"></div>
+        <div class="queue-actions">
+          <button class="btn btn-primary" id="queue-print-btn" type="button">Распечатать все</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Отдельный полноширинный вид: каталог всех поставщиков — так к нему
+       не нужно открывать саму Google Таблицу, здесь всё видно и читаемо. -->
+  <div class="panel" id="directory-view" style="display:none;">
+    <div class="directory-header">
+      <h2 class="panel-title">Каталог поставщиков</h2>
+      <button class="btn btn-primary" id="dir-add-btn" type="button">+ Добавить поставщика</button>
+    </div>
+    <input type="text" id="dir-search" class="dir-search-input" placeholder="Поиск по названию, категории, куратору…" autocomplete="off">
+    <div class="dir-list" id="dir-list"></div>
+  </div>
+</div>
+
+<script>
+  // URL веб-приложения Apps Script (Code.gs)
+  const APPS_SCRIPT_URL = 'demo';
+
+  // ДЕМО: настоящая база не подключена. Данные ниже выдуманы, изменения живут до перезагрузки страницы.
+  const DEMO_ROWS = [
+ {
+  "ID поставщика": "SUP-0001",
+  "Полное название": "ООО «Зелёная грядка»",
+  "Форма": "ООО",
+  "УНП": "000000001",
+  "Категория": "Овощи и зелень",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Анна Петрович",
+  "Телефон": "+375 29 000-00-01",
+  "Email": "demo1@example.com",
+  "Статус": "Активный",
+  "Город": "Минск",
+  "Индекс": 220000,
+  "Область": "Минская",
+  "Почтовый адрес": "ул. Огородная, д. 12, пом. 3",
+  "Юридический адрес": "220000, г. Минск, ул. Огородная, д. 12, пом. 3",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0001",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0002",
+  "Полное название": "ООО «ПакТорг Демо»",
+  "Форма": "ООО",
+  "УНП": "000000002",
+  "Категория": "Упаковка",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Игорь Савченко",
+  "Телефон": "+375 29 000-00-02",
+  "Email": "demo2@example.com",
+  "Статус": "Активный",
+  "Город": "Минск",
+  "Индекс": 220001,
+  "Область": "Минская",
+  "Почтовый адрес": "пр-т Примерный, д. 45, оф. 7",
+  "Юридический адрес": "220001, г. Минск, пр-т Примерный, д. 45, оф. 7",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0002",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0003",
+  "Полное название": "ОАО «Молочная долина»",
+  "Форма": "ОАО",
+  "УНП": "000000003",
+  "Категория": "Молочная продукция",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Елена Жук",
+  "Телефон": "+375 29 000-00-03",
+  "Email": "demo3@example.com",
+  "Статус": "Активный",
+  "Город": "Гродно",
+  "Индекс": 230000,
+  "Область": "Гродненская",
+  "Почтовый адрес": "ул. Луговая, д. 8",
+  "Юридический адрес": "230000, г. Гродно, ул. Луговая, д. 8",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0003",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0004",
+  "Полное название": "ЧУП «Хлебный край»",
+  "Форма": "ЧУП",
+  "УНП": "000000004",
+  "Категория": "Хлеб и выпечка",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Павел Кравец",
+  "Телефон": "+375 29 000-00-04",
+  "Email": "demo4@example.com",
+  "Статус": "Активный",
+  "Город": "Борисов",
+  "Индекс": 222120,
+  "Область": "Минская",
+  "Почтовый адрес": "ул. Пекарская, д. 3",
+  "Юридический адрес": "222120, г. Борисов, ул. Пекарская, д. 3",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0004",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0005",
+  "Полное название": "ООО «Чистота Сервис»",
+  "Форма": "ООО",
+  "УНП": "000000005",
+  "Категория": "Бытовая химия",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Ольга Мороз",
+  "Телефон": "+375 29 000-00-05",
+  "Email": "demo5@example.com",
+  "Статус": "Активный",
+  "Город": "Минск",
+  "Индекс": 220002,
+  "Область": "Минская",
+  "Почтовый адрес": "ул. Светлая, д. 21, пом. 14",
+  "Юридический адрес": "220002, г. Минск, ул. Светлая, д. 21, пом. 14",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0005",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0006",
+  "Полное название": "ООО «Кофейный механизм»",
+  "Форма": "ООО",
+  "УНП": "000000006",
+  "Категория": "Кофе и обслуживание кофемашин",
+  "Куратор": "Маркетинг",
+  "Контактное лицо": "Артём Лис",
+  "Телефон": "+375 29 000-00-06",
+  "Email": "demo6@example.com",
+  "Статус": "Активный",
+  "Город": "Минск",
+  "Индекс": 220003,
+  "Область": "Минская",
+  "Почтовый адрес": "ул. Зерновая, д. 5, оф. 2",
+  "Юридический адрес": "220003, г. Минск, ул. Зерновая, д. 5, оф. 2",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0006",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0007",
+  "Полное название": "ООО «Соусная лавка»",
+  "Форма": "ООО",
+  "УНП": "000000007",
+  "Категория": "Соусы и специи",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Наталья Гуд",
+  "Телефон": "+375 29 000-00-07",
+  "Email": "demo7@example.com",
+  "Статус": "Активный",
+  "Город": "Брест",
+  "Индекс": 224000,
+  "Область": "Брестская",
+  "Почтовый адрес": "ул. Пряная, д. 17",
+  "Юридический адрес": "224000, г. Брест, ул. Пряная, д. 17",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0007",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0008",
+  "Полное название": "УП «Северная рыба»",
+  "Форма": "УП",
+  "УНП": "000000008",
+  "Категория": "Рыба и морепродукты",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Сергей Остров",
+  "Телефон": "+375 29 000-00-08",
+  "Email": "demo8@example.com",
+  "Статус": "Активный",
+  "Город": "Витебск",
+  "Индекс": 210000,
+  "Область": "Витебская",
+  "Почтовый адрес": "ул. Портовая, д. 30",
+  "Юридический адрес": "210000, г. Витебск, ул. Портовая, д. 30",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0008",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0009",
+  "Полное название": "ООО «Принт Квартал»",
+  "Форма": "ООО",
+  "УНП": "000000009",
+  "Категория": "Типография",
+  "Куратор": "Маркетинг",
+  "Контактное лицо": "Мария Шрифт",
+  "Телефон": "+375 29 000-00-09",
+  "Email": "demo9@example.com",
+  "Статус": "Активный",
+  "Город": "Минск",
+  "Индекс": 220004,
+  "Область": "Минская",
+  "Почтовый адрес": "ул. Печатная, д. 9, пом. 1",
+  "Юридический адрес": "220004, г. Минск, ул. Печатная, д. 9, пом. 1",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0009",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0010",
+  "Полное название": "ИП Демьянов Олег Викторович",
+  "Форма": "ИП",
+  "УНП": "000000010",
+  "Категория": "Ремонт оборудования",
+  "Куратор": "Офис",
+  "Контактное лицо": "Олег Демьянов",
+  "Телефон": "+375 29 000-00-10",
+  "Email": "demo10@example.com",
+  "Статус": "Активный",
+  "Город": "Минск",
+  "Индекс": 220005,
+  "Область": "Минская",
+  "Почтовый адрес": "ул. Мастеровая, д. 4, кв. 11",
+  "Юридический адрес": "220005, г. Минск, ул. Мастеровая, д. 4, кв. 11",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0010",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0011",
+  "Полное название": "ООО «ТЦ Демо Плаза»",
+  "Форма": "ООО",
+  "УНП": "000000011",
+  "Категория": "Аренда",
+  "Куратор": "Бухгалтерия",
+  "Контактное лицо": "Ирина Аренда",
+  "Телефон": "+375 29 000-00-11",
+  "Email": "demo11@example.com",
+  "Статус": "Активный",
+  "Город": "Минск",
+  "Индекс": 220006,
+  "Область": "Минская",
+  "Почтовый адрес": "пр-т Торговый, д. 100",
+  "Юридический адрес": "220006, г. Минск, пр-т Торговый, д. 100",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0011",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0012",
+  "Полное название": "ООО «Фрукт Экспресс»",
+  "Форма": "ООО",
+  "УНП": "000000012",
+  "Категория": "Фрукты и ягоды",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Денис Груша",
+  "Телефон": "+375 29 000-00-12",
+  "Email": "demo12@example.com",
+  "Статус": "На паузе",
+  "Город": "Могилёв",
+  "Индекс": 212000,
+  "Область": "Могилёвская",
+  "Почтовый адрес": "ул. Садовая, д. 61",
+  "Юридический адрес": "212000, г. Могилёв, ул. Садовая, д. 61",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0012",
+  "Примечания": "Демо-запись, данные выдуманы"
+ },
+ {
+  "ID поставщика": "SUP-0013",
+  "Полное название": "ООО «Старая упаковка»",
+  "Форма": "ООО",
+  "УНП": "000000013",
+  "Категория": "Упаковка",
+  "Куратор": "Закупки",
+  "Контактное лицо": "Виктор Тара",
+  "Телефон": "+375 29 000-00-13",
+  "Email": "demo13@example.com",
+  "Статус": "Расторгнут",
+  "Город": "Гомель",
+  "Индекс": 246000,
+  "Область": "Гомельская",
+  "Почтовый адрес": "ул. Складская, д. 2",
+  "Юридический адрес": "246000, г. Гомель, ул. Складская, д. 2",
+  "Банк": "Демо-банк",
+  "БИК": "DEMOBY2X",
+  "Расчётный счёт": "BY00 DEMO 0000 0000 0000 0000 0013",
+  "Примечания": "Демо-запись, данные выдуманы"
+ }
+];
+  function demoReply(obj){ return new Promise(function(r){ setTimeout(function(){ r({ json: function(){ return Promise.resolve(obj); } }); }, 250); }); }
+  function demoFetch(url, opts){
+    if (!opts || opts.method !== 'POST') return demoReply({ headers: Object.keys(DEMO_ROWS[0]), rows: JSON.parse(JSON.stringify(DEMO_ROWS)) });
+    const p = JSON.parse(opts.body);
+    const name = String(p['Полное название'] || '').trim().toLowerCase();
+    const unp = String(p['УНП'] || '').trim();
+    if (!p.forceAdd){
+      const dup = DEMO_ROWS.find(function(r){
+        if (p.action === 'update' && r['ID поставщика'] === p['ID поставщика']) return false;
+        return (name && String(r['Полное название']).toLowerCase() === name) || (unp && String(r['УНП']) === unp);
+      });
+      if (dup) return demoReply({ status: 'duplicate', message: 'Похожий поставщик уже есть в базе: ' + dup['Полное название'] + ', ' + dup['ID поставщика'] + '.' });
+    }
+    if (p.action === 'update'){
+      const i = DEMO_ROWS.findIndex(function(r){ return r['ID поставщика'] === p['ID поставщика']; });
+      const row = Object.assign({}, DEMO_ROWS[i], p); delete row.action; delete row.forceAdd; DEMO_ROWS[i] = row;
+      return demoReply({ status: 'ok', id: p['ID поставщика'] });
+    }
+    const max = DEMO_ROWS.reduce(function(m, r){ return Math.max(m, parseInt(String(r['ID поставщика']).replace(/\D/g, ''), 10) || 0); }, 0);
+    const id = 'SUP-' + String(max + 1).padStart(4, '0');
+    const row = Object.assign({}, p, { 'ID поставщика': id, 'Статус': p['Статус'] || 'Активный' }); delete row.forceAdd;
+    DEMO_ROWS.push(row);
+    return demoReply({ status: 'ok', id: id });
+  }
+
+
+  const NAME_FIELD = 'Полное название';
+  const ADDR_FIELD = 'Почтовый адрес';       // теперь означает "улица, дом, помещение"
+  const LEGAL_ADDR_FIELD = 'Юридический адрес';
+  const CITY_FIELD = 'Город';
+  const POSTAL_FIELD = 'Индекс';
+  const REGION_FIELD = 'Область';
+
+  const MM_TO_PX = 96 / 25.4;
+  const SENDER_LINES = ['ООО «ДаСпадобы»', 'Старовиленский тракт, д. 87, оф. 202', '220053, г. Минск, Беларусь'];
+  const CONTRACT_PHRASE = 'по договору № 585 от 02.06.2022';
+
+  // Очередь на печать хранится в localStorage — если вкладку закрыть
+  // случайно или перезагрузить страницу, накопленный за день список
+  // не пропадёт (но он привязан к этому браузеру/компьютеру, не общий
+  // для всех сотрудников — см. пояснение в чате).
+  const QUEUE_STORAGE_KEY = 'salateira_suppliers_queue_DEMO';
+  function saveQueueToStorage(){
+    try{ localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue)); }
+    catch(e){ console.warn('Не удалось сохранить очередь локально', e); }
+  }
+  function loadQueueFromStorage(){
+    try{
+      const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){ return []; }
+  }
+
+  let suppliers = [];
+  let queue = loadQueueFromStorage();
+  let currentSelection = null; // { name, street, postalCode, city, region, address, letterType }
+
+  const searchInput = document.getElementById('search-input');
+  const resultsEl = document.getElementById('results');
+  const emptyHint = document.getElementById('empty-hint');
+  const syncTime = document.getElementById('sync-time');
+  const letterTypeSelect = document.getElementById('letter-type-select');
+  const envelopeEl = document.getElementById('envelope');
+  const envelopeWrapEl = document.getElementById('envelope-preview-wrap');
+
+  function escapeHtml(s){
+    return (s == null ? '' : s).toString()
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // Фолбэк для старых записей, где город/индекс ещё не разнесены по своим
+  // полям — вытаскивает индекс (6 цифр подряд) из старой единой строки адреса.
+  function parseAddress(raw){
+    const text = (raw || '').toString().trim();
+    const m = text.match(/(?<!\d)(\d{6})(?!\d)/);
+    if (!m) return { line: text, index: null, cityAfter: '' };
+    const idx = m[1];
+    const before = text.slice(0, m.index).replace(/[,\s]+$/, '').trim();
+    const after = text.slice(m.index + 6).replace(/^[,\s]+/, '').trim();
+    return { line: before, index: idx, cityAfter: after };
+  }
+
+  function toStr(v){ return v == null ? '' : String(v).trim(); }
+  function isMinsk(city){ return toStr(city).toLowerCase().replace(/^г\.?\s*/, '') === 'минск'; }
+
+  // Если город/индекс заполнены явными полями — используем их напрямую
+  // (порядок гарантирован). Если нет — падаем обратно на разбор старой
+  // единой строки адреса, как раньше.
+  // Важно: значения из Google Таблицы для чисто цифровых ячеек (индекс,
+  // УНП) приходят как JS-числа, а не строки — поэтому здесь всё явно
+  // приводится к строке через toStr(), а не вызывается .trim() напрямую.
+  function resolveAddressParts(item){
+    const postalCode = toStr(item.postalCode);
+    const city = toStr(item.city);
+    const region = toStr(item.region);
+    const street = toStr(item.street);
+    const hasStructured = postalCode !== '' || city !== '';
+    if (hasStructured){
+      return { street: street, index: postalCode, city: city, region: region };
+    }
+    const a = parseAddress(item.address || item.street || '');
+    return { street: a.line, index: a.index || '', city: a.cityAfter || '', region: '' };
+  }
+
+  // ================= КОНВЕРТ =================
+  // Все координаты сняты 1:1 с шаблона «образец конверта» (Illustrator, 220×110мм).
+  // Единицы — мм от левого верхнего угла конверта; y — БАЗОВАЯ ЛИНИЯ строки текста.
+  // Каждое поле имеет фиксированные строки-«слоты» (как линии на бланке):
+  // текст раскладывается только по своим слотам и никогда не переходит в чужие.
+  // Не влезает в свои строки — уменьшается кегль (до ENV_LAYOUT.minSize),
+  // а в совсем крайнем случае строка дополнительно поджимается по ширине.
+  const PT = 25.4 / 72; // 1pt в мм
+  const ENV_LAYOUT = {
+    sender: { x:9, maxX:74, lines:[ {y:15.68, size:12, bold:true}, {y:21.22, size:10}, {y:26.27, size:10} ] },
+    service: { xRight:201.91, type:{y:14.37, size:11}, contract:{y:18.96, size:11} },
+    name:   { size:12, bold:true, slots:[ {x:140, y:52.86, maxX:208}, {x:133, y:59.70, maxX:208} ] },   // «Каму»
+    street: { size:12, slots:[ {x:140, y:66.99, maxX:208}, {x:133, y:73.92, maxX:208} ] },              // «Куды»
+    index:  { x:133, cell:5, y:81.38, size:24 },                                                       // 6 ячеек 5×7мм, верх 75мм
+    city:   { size:12, slots:[ {x:163.76, y:81.38, maxX:208} ] },                                     // справа от индекса
+    region: { size:12, slots:[ {x:133, y:88.04, maxX:208}, {x:133, y:95.04, maxX:208} ] },             // область / район
+    minSize: 7,      // меньше 7pt не уменьшаем — дальше только поджатие по ширине
+    step: 0.25
+  };
+  // Линии бланка — рисуются только в предпросмотре на экране (на печати скрыты).
+  const ENV_GUIDES = {
+    lines: [
+      [9,10,74,10],[9,17,74,17],[9,22,74,22],[9,27,74,27],[9,32,74,32],
+      [140,53.94,208,53.94],[133,61,208,61],[140,68,208,68],[133,75,208,75],
+      [133,82,208,82],[133,89,208,89],[133,96,208,96],
+      [193,9,208,9],[208,9,208,24]
+    ],
+    boxes: { x:133, y:75, w:5, h:7, n:6 }
+  };
+
+  const FONT_SANS = 'Arial, "Liberation Sans", Helvetica, sans-serif';
+  const measureCtx = document.createElement('canvas').getContext('2d');
+  // Ширина строки в мм при заданном кегле — через canvas тем же системным
+  // шрифтом, что и на печати. Работает даже для скрытого #print-root.
+  function textWidthMM(text, sizePt, bold){
+    measureCtx.font = (bold ? 'bold ' : '') + '100px ' + FONT_SANS;
+    return measureCtx.measureText(text).width / 100 * sizePt * PT;
+  }
+  function r2(v){ return Math.round(v * 100) / 100; }
+
+  // Пробует разложить слова по слотам при кегле sizePt. Если в первую
+  // строку не влезает всё — ищет разрыв: предпочтительно после запятой
+  // (улица+дом / помещение), иначе как можно позже. null — не влезло.
+  function layoutAtSize(words, slots, sizePt, bold){
+    const width = function(k){ return slots[k].maxX - slots[k].x; };
+    const fits = function(str, k){ return textWidthMM(str, sizePt, bold) <= width(k); };
+    const all = words.join(' ');
+    if (fits(all, 0)) return [all];
+    if (slots.length === 1) return null;
+    if (slots.length === 2){
+      let best = -1, bestComma = -1;
+      for (let b = words.length - 1; b >= 1; b--){
+        const l1 = words.slice(0, b).join(' '), l2 = words.slice(b).join(' ');
+        if (fits(l1, 0) && fits(l2, 1)){
+          if (best === -1) best = b;
+          if (bestComma === -1 && /,$/.test(words[b - 1])) bestComma = b;
+        }
+      }
+      const b = bestComma !== -1 ? bestComma : best;
+      return b === -1 ? null : [words.slice(0, b).join(' '), words.slice(b).join(' ')];
+    }
+    // >2 слотов — жадно
+    const lines = []; let i = 0;
+    for (let k = 0; k < slots.length && i < words.length; k++){
+      let line = '';
+      while (i < words.length && fits(line ? line + ' ' + words[i] : words[i], k)){ line = line ? line + ' ' + words[i] : words[i]; i++; }
+      if (!line) return null;
+      lines.push(line);
+    }
+    return i >= words.length ? lines : null;
+  }
+
+  // Подбирает кегль, при котором поле целиком помещается в свои строки.
+  function fitField(text, spec){
+    const words = toStr(text).split(/\s+/).filter(Boolean);
+    if (!words.length) return { size: spec.size, lines: [], squeeze: [] };
+    const bold = !!spec.bold;
+    for (let s = spec.size; s >= ENV_LAYOUT.minSize - 1e-9; s -= ENV_LAYOUT.step){
+      const lines = layoutAtSize(words, spec.slots, s, bold);
+      if (lines) return { size: s, lines: lines, squeeze: [] };
+    }
+    // Крайний случай: минимальный кегль; для двух строк — разрыв, при котором
+    // переполнение распределено равномернее, иначе жадно (последняя строка
+    // забирает остаток). Что не влезает по ширине — поджимается (textLength).
+    const s = ENV_LAYOUT.minSize, n = spec.slots.length;
+    let lines = [];
+    if (n === 2 && words.length > 1){
+      const W0 = spec.slots[0].maxX - spec.slots[0].x, W1 = spec.slots[1].maxX - spec.slots[1].x;
+      let bestB = 1, bestRatio = Infinity;
+      for (let b = 1; b < words.length; b++){
+        const ratio = Math.max(textWidthMM(words.slice(0, b).join(' '), s, bold) / W0,
+                               textWidthMM(words.slice(b).join(' '), s, bold) / W1);
+        if (ratio < bestRatio){ bestRatio = ratio; bestB = b; }
+      }
+      lines = [words.slice(0, bestB).join(' '), words.slice(bestB).join(' ')];
+    }
+    const greedy = !lines.length;
+    let i = 0;
+    for (let k = 0; greedy && k < n; k++){
+      if (k === n - 1){ lines.push(words.slice(i).join(' ')); break; }
+      const w = spec.slots[k].maxX - spec.slots[k].x;
+      let line = words[i] || ''; i++;
+      while (i < words.length && textWidthMM(line + ' ' + words[i], s, bold) <= w){ line += ' ' + words[i]; i++; }
+      lines.push(line);
+    }
+    const squeeze = lines.map(function(l, k){
+      const w = spec.slots[k].maxX - spec.slots[k].x;
+      return textWidthMM(l, s, bold) > w ? w : 0;
+    });
+    return { size: s, lines: lines, squeeze: squeeze };
+  }
+
+  function svgText(x, y, sizePt, text, opt){
+    opt = opt || {};
+    let a = 'x="' + r2(x) + '" y="' + r2(y) + '" font-size="' + r2(sizePt * PT) + '"';
+    if (opt.cls) a += ' class="' + opt.cls + '"';
+    if (opt.anchor) a += ' text-anchor="' + opt.anchor + '"';
+    if (opt.squeezeTo) a += ' textLength="' + r2(opt.squeezeTo) + '" lengthAdjust="spacingAndGlyphs"';
+    return '<text ' + a + '>' + escapeHtml(text) + '</text>';
+  }
+
+  function fieldSVG(text, spec){
+    const f = fitField(text, spec);
+    return f.lines.map(function(line, k){
+      const slot = spec.slots[k];
+      return svgText(slot.x, slot.y, f.size, line, { cls: spec.bold ? 't-bold' : '', squeezeTo: f.squeeze[k] || 0 });
+    }).join('');
+  }
+
+  function guidesSVG(){
+    const g = ENV_GUIDES;
+    let out = g.lines.map(function(l){
+      return '<line class="env-guide" x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '"/>';
+    }).join('');
+    for (let i = 0; i < g.boxes.n; i++){
+      out += '<rect class="env-guide" x="' + (g.boxes.x + i * g.boxes.w) + '" y="' + g.boxes.y + '" width="' + g.boxes.w + '" height="' + g.boxes.h + '"/>';
+    }
+    return out;
+  }
+
+  function senderSVG(){
+    const L = ENV_LAYOUT.sender;
+    return SENDER_LINES.map(function(line, i){
+      const ln = L.lines[i]; if (!ln) return '';
+      const spec = { size: ln.size, bold: ln.bold, slots: [{ x: L.x, y: ln.y, maxX: L.maxX }] };
+      return fieldSVG(line, spec);
+    }).join('');
+  }
+
+  function serviceSVG(letterType){
+    const S = ENV_LAYOUT.service;
+    return svgText(S.xRight, S.type.y, S.type.size, letterType || '', { cls:'t-bold', anchor:'end' }) +
+           svgText(S.xRight, S.contract.y, S.contract.size, CONTRACT_PHRASE, { anchor:'end' });
+  }
+
+  function recipientSVG(item){
+    const p = resolveAddressParts(item);
+    let out = fieldSVG(item.name, ENV_LAYOUT.name) + fieldSVG(p.street, ENV_LAYOUT.street);
+
+    const digits = toStr(p.index).replace(/\D/g, '').slice(0, 6);
+    const I = ENV_LAYOUT.index;
+    digits.split('').forEach(function(d, i){
+      out += svgText(I.x + I.cell * i + I.cell / 2, I.y, I.size, d, { cls:'t-index', anchor:'middle' });
+    });
+
+    out += fieldSVG(p.city, ENV_LAYOUT.city);
+    if (p.region && !isMinsk(p.city)) out += fieldSVG(p.region, ENV_LAYOUT.region);
+    return out;
+  }
+
+  function envelopeMarkup(data){
+    return '<svg class="env-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 110">' +
+      guidesSVG() + senderSVG() + serviceSVG(data.letterType) + recipientSVG(data) +
+    '</svg>';
+  }
+
+  // Конверт вёрстается в реальных мм; на экране просто масштабируем блок
+  // через transform, чтобы пропорции текста точно совпадали с печатью.
+  function fitEnvelopePreview(){
+    if (!envelopeWrapEl || !envelopeEl) return;
+    const w = envelopeWrapEl.clientWidth;
+    if (!w) return;
+    const scale = w / (220 * MM_TO_PX);
+    envelopeEl.style.transform = 'scale(' + scale + ')';
+    envelopeWrapEl.style.height = (110 * MM_TO_PX * scale) + 'px';
+  }
+  window.addEventListener('resize', fitEnvelopePreview);
+
+  function fmtTime(){
+    return new Date().toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+  }
+
+  async function loadData(silent){
+    if (!silent) syncTime.textContent = 'загрузка…';
+    if (APPS_SCRIPT_URL.indexOf('ВСТАВЬТЕ') === 0){
+      syncTime.textContent = 'база не подключена';
+      resultsEl.innerHTML = '<div class="empty-hint">Впишите APPS_SCRIPT_URL в коде страницы.</div>';
+      return;
+    }
+    try{
+      const res = await demoFetch(APPS_SCRIPT_URL, {method:'GET'});
+      const data = await res.json();
+      suppliers = data.rows || [];
+      syncTime.textContent = 'обновлено в ' + fmtTime();
+      renderResults(searchInput.value);
+      if (activeView === 'directory') renderDirectory(document.getElementById('dir-search').value);
+    }catch(err){
+      syncTime.textContent = 'ошибка загрузки';
+      console.error(err);
+    }
+  }
+
+  function highlight(text, q){
+    if (!q) return escapeHtml(text);
+    const t = text || '';
+    const i = t.toLowerCase().indexOf(q.toLowerCase());
+    if (i === -1) return escapeHtml(t);
+    return escapeHtml(t.slice(0,i)) + '<mark>' + escapeHtml(t.slice(i, i+q.length)) + '</mark>' + escapeHtml(t.slice(i+q.length));
+  }
+
+  function renderResults(query){
+    const q = (query || '').trim();
+    if (!q){ resultsEl.innerHTML = ''; emptyHint.style.display = 'none'; return; }
+
+    const matches = suppliers.filter(function(s){
+      const hay = ((s[NAME_FIELD]||'') + ' ' + (s['ID поставщика']||'') + ' ' + (s['Категория']||'')).toLowerCase();
+      return hay.indexOf(q.toLowerCase()) !== -1;
+    }).slice(0, 8);
+
+    if (matches.length === 0){ resultsEl.innerHTML = ''; emptyHint.style.display = 'block'; return; }
+    emptyHint.style.display = 'none';
+
+    resultsEl.innerHTML = matches.map(function(s){
+      const idx = suppliers.indexOf(s);
+      const addr = s[ADDR_FIELD] || s[LEGAL_ADDR_FIELD] || '';
+      return '<div class="result-item" data-idx="' + idx + '">' +
+        '<div class="r-info">' +
+          '<div class="name">' + highlight(s[NAME_FIELD] || '(без названия)', q) + '</div>' +
+          '<div class="addr">' + escapeHtml(addr) + '</div>' +
+        '</div>' +
+        '<button type="button" class="qadd-btn" data-idx="' + idx + '" title="Добавить в очередь">+</button>' +
+      '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call(resultsEl.querySelectorAll('.result-item'), function(row){
+      row.addEventListener('click', function(e){
+        if (e.target.classList.contains('qadd-btn')) return;
+        selectSupplier(suppliers[parseInt(row.dataset.idx, 10)]);
+      });
+    });
+    Array.prototype.forEach.call(resultsEl.querySelectorAll('.qadd-btn'), function(btn){
+      btn.addEventListener('click', function(e){
+        e.stopPropagation();
+        const s = suppliers[parseInt(btn.dataset.idx, 10)];
+        addToQueue(supplierToItem(s, 'Простое'));
+      });
+    });
+  }
+
+  searchInput.addEventListener('input', function(){ renderResults(searchInput.value); });
+
+  function showEnvelopeArea(){
+    document.getElementById('stage-empty').style.display = 'none';
+    document.getElementById('envelope-area').style.display = 'flex';
+    requestAnimationFrame(fitEnvelopePreview);
+  }
+
+  function renderCurrentEnvelope(){
+    if (!currentSelection) return;
+    currentSelection.letterType = letterTypeSelect.value;
+    try{
+      const envEl = document.getElementById('envelope');
+      envEl.innerHTML = envelopeMarkup(currentSelection);
+    }catch(err){
+      console.error('Ошибка сборки конверта', err, currentSelection);
+      document.getElementById('envelope').innerHTML =
+        '<div style="position:absolute; top:8mm; left:8mm; right:8mm; font-size:9pt; color:#DC394B;">' +
+        'Не удалось собрать конверт — проверьте поля этого поставщика (адрес/индекс/город).</div>';
+    }
+  }
+
+  // Единая сборка данных конверта из строки базы — и для выбора, и для
+  // быстрого "+" в очередь (раньше "+" терял индекс/город/область).
+  function supplierToItem(s, letterType){
+    return {
+      name: toStr(s[NAME_FIELD]),
+      street: toStr(s[ADDR_FIELD]),
+      postalCode: toStr(s[POSTAL_FIELD]),
+      city: toStr(s[CITY_FIELD]),
+      region: toStr(s[REGION_FIELD]),
+      address: toStr(s[ADDR_FIELD] || s[LEGAL_ADDR_FIELD]), // фолбэк для старых записей без разнесённых полей
+      letterType: letterType
+    };
+  }
+
+  function selectSupplier(s){
+    currentSelection = supplierToItem(s, letterTypeSelect.value);
+    showEnvelopeArea();
+    renderCurrentEnvelope();
+
+    const fields = [
+      ['ID', s['ID поставщика']], ['Статус', s['Статус']], ['УНП', s['УНП']],
+      ['Категория', s['Категория']], ['Куратор', s['Куратор']],
+      ['Контакт', s['Контактное лицо']], ['Телефон', s['Телефон']], ['Email', s['Email']],
+      ['Город', s[CITY_FIELD]], ['Индекс', s[POSTAL_FIELD]]
+    ];
+    document.getElementById('detail-card').innerHTML = fields
+      .filter(function(f){ return f[1]; })
+      .map(function(f){ return '<div><div class="f-label">' + f[0] + '</div><div class="f-val">' + escapeHtml(f[1]) + '</div></div>'; })
+      .join('');
+  }
+
+  letterTypeSelect.addEventListener('change', renderCurrentEnvelope);
+
+  const printRootEl = document.getElementById('print-root');
+
+  // Печатает список конвертов через изолированный #print-root — он не вложен
+  // в остальной интерфейс, поэтому в раскладке не остаётся "невидимого"
+  // контента, из-за которого раньше вылезали случайные пустые страницы
+  // и повторы одного и того же письма.
+  function printItems(items){
+    if (!items || !items.length) return;
+    printRootEl.innerHTML = items.map(function(item){
+      try{
+        return '<div class="envelope-page envelope-face">' + envelopeMarkup(item) + '</div>';
+      }catch(err){
+        console.error('Ошибка сборки конверта при печати', err, item);
+        return '<div class="envelope-page envelope-face"><div style="position:absolute; top:8mm; left:8mm; right:8mm; font-size:9pt; color:#DC394B;">' +
+          'Ошибка данных: ' + escapeHtml(item.name || '') + '</div></div>';
+      }
+    }).join('');
+    const cleanup = function(){
+      printRootEl.innerHTML = '';
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+  }
+
+  document.getElementById('print-btn').addEventListener('click', function(){
+    if (currentSelection) printItems([currentSelection]);
+  });
+  document.getElementById('refresh-btn').addEventListener('click', function(){ loadData(false); });
+
+  // --- queue ---
+  function addToQueue(item){
+    queue.push(item);
+    renderQueue();
+  }
+
+  function renderQueue(){
+    const panel = document.getElementById('queue-panel');
+    const list = document.getElementById('queue-list');
+    document.getElementById('queue-count').textContent = queue.length;
+    panel.classList.toggle('has-items', queue.length > 0);
+
+    list.innerHTML = queue.map(function(item, i){
+      const p = resolveAddressParts(item);
+      const shortAddr = p.street + (p.index ? (', ' + p.index + (p.city ? ' ' + p.city : '')) : (p.city || ''));
+      const options = ['Простое','Заказное с простым уведомлением','Заказное с заказным уведомлением']
+        .map(function(t){ return '<option' + (t === item.letterType ? ' selected' : '') + '>' + t + '</option>'; }).join('');
+      return '<div class="queue-item">' +
+        '<div class="qi-info"><div class="qi-name">' + escapeHtml(item.name) + '</div><div class="qi-addr">' + escapeHtml(shortAddr) + '</div></div>' +
+        '<select data-idx="' + i + '" class="qi-type">' + options + '</select>' +
+        '<button type="button" class="qi-remove" data-idx="' + i + '">×</button>' +
+      '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call(list.querySelectorAll('.qi-type'), function(sel){
+      sel.addEventListener('change', function(){
+        queue[parseInt(sel.dataset.idx,10)].letterType = sel.value;
+        saveQueueToStorage();
+      });
+    });
+    Array.prototype.forEach.call(list.querySelectorAll('.qi-remove'), function(btn){
+      btn.addEventListener('click', function(){
+        queue.splice(parseInt(btn.dataset.idx, 10), 1);
+        renderQueue();
+      });
+    });
+
+    saveQueueToStorage();
+  }
+
+  document.getElementById('queue-clear-btn').addEventListener('click', function(){
+    if (queue.length && !confirm('Очистить всю очередь (' + queue.length + ')? Это нельзя отменить.')) return;
+    queue = []; renderQueue();
+  });
+  document.getElementById('queue-btn').addEventListener('click', function(){
+    if (currentSelection) addToQueue(Object.assign({}, currentSelection));
+  });
+
+  document.getElementById('queue-print-btn').addEventListener('click', function(){
+    printItems(queue);
+  });
+
+  // --- каталог поставщиков ---
+  let activeView = 'compose';
+
+  function renderDirectory(query){
+    const list = document.getElementById('dir-list');
+    const q = (query || '').trim().toLowerCase();
+    const filtered = suppliers.filter(function(s){
+      if (!q) return true;
+      const hay = [s[NAME_FIELD], s['Категория'], s['Куратор'], s['ID поставщика']].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    }).slice().sort(function(a, b){
+      return (a[NAME_FIELD] || '').toString().localeCompare((b[NAME_FIELD] || '').toString(), 'ru');
+    });
+
+    if (!filtered.length){
+      list.innerHTML = '<div class="dir-empty">' + (suppliers.length ? 'Ничего не найдено.' : 'База пока пуста.') + '</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(function(s){
+      const status = toStr(s['Статус']);
+      const statusClass = (status && status.toLowerCase() !== 'активный') ? ' inactive' : '';
+      const idx = suppliers.indexOf(s);
+      const rows = [
+        ['Адрес', s[ADDR_FIELD] || s[LEGAL_ADDR_FIELD]],
+        ['Контакт', s['Контактное лицо']],
+        ['Телефон', s['Телефон']],
+        ['Email', s['Email']]
+      ].filter(function(r){ return r[1]; });
+      const meta = [s['Категория'], s['Куратор']].filter(Boolean).map(function(v){ return escapeHtml(v); }).join(' · ');
+      return '<div class="dir-card">' +
+        '<div class="dc-top"><div class="dc-name">' + escapeHtml(s[NAME_FIELD] || '(без названия)') + '</div>' +
+        (status ? '<span class="dc-status' + statusClass + '">' + escapeHtml(status) + '</span>' : '') + '</div>' +
+        (meta ? '<div class="dc-meta">' + meta + '</div>' : '') +
+        rows.map(function(r){ return '<div class="dc-row"><span class="dc-label">' + r[0] + ': </span>' + escapeHtml(r[1]) + '</div>'; }).join('') +
+        '<div class="dc-actions">' +
+          '<button type="button" class="btn btn-secondary dir-use-btn" data-idx="' + idx + '">Письмо этому поставщику</button> ' +
+          '<button type="button" class="btn btn-secondary dir-edit-btn" data-idx="' + idx + '">Редактировать</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call(list.querySelectorAll('.dir-use-btn'), function(btn){
+      btn.addEventListener('click', function(){
+        const s = suppliers[parseInt(btn.dataset.idx, 10)];
+        switchView('compose');
+        switchTab('base');
+        selectSupplier(s);
+      });
+    });
+    Array.prototype.forEach.call(list.querySelectorAll('.dir-edit-btn'), function(btn){
+      btn.addEventListener('click', function(){
+        const s = suppliers[parseInt(btn.dataset.idx, 10)];
+        switchView('compose');
+        switchTab('new');
+        openEditForm(s);
+      });
+    });
+  }
+
+  document.getElementById('dir-search').addEventListener('input', function(){ renderDirectory(this.value); });
+  document.getElementById('dir-add-btn').addEventListener('click', function(){ switchView('compose'); switchTab('new'); });
+
+  // --- переключение видов и вкладок ---
+  function switchView(view){
+    activeView = view;
+    document.getElementById('compose-view').style.display = (view === 'compose') ? 'grid' : 'none';
+    document.getElementById('directory-view').style.display = (view === 'directory') ? 'block' : 'none';
+    if (view === 'directory') renderDirectory(document.getElementById('dir-search').value);
+  }
+
+  function switchTab(tabName){
+    Array.prototype.forEach.call(document.querySelectorAll('.tab-btn'), function(b){
+      b.classList.toggle('active', b.dataset.tab === tabName);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.mode-panel'), function(p){ p.classList.remove('active'); });
+    const panel = document.getElementById('tab-' + tabName);
+    if (panel) panel.classList.add('active');
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tab-btn'), function(btn){
+    btn.addEventListener('click', function(){
+      switchView(btn.dataset.view);
+      switchTab(btn.dataset.tab);
+    });
+  });
+
+  // --- guest / one-off mode ---
+  function guestSelection(){
+    return {
+      name: document.getElementById('guest-name').value.trim(),
+      street: document.getElementById('guest-street').value.trim(),
+      postalCode: document.getElementById('guest-postal').value.trim(),
+      city: document.getElementById('guest-city').value.trim(),
+      region: document.getElementById('guest-region').value.trim(),
+      letterType: letterTypeSelect.value
+    };
+  }
+
+  document.getElementById('guest-preview-btn').addEventListener('click', function(){
+    const g = guestSelection();
+    if (!g.name || !g.street){ alert('Заполните получателя и улицу/дом.'); return; }
+    currentSelection = g;
+    showEnvelopeArea();
+    renderCurrentEnvelope();
+    document.getElementById('detail-card').innerHTML = '';
+  });
+
+  document.getElementById('guest-queue-btn').addEventListener('click', function(){
+    const g = guestSelection();
+    if (!g.name || !g.street){ alert('Заполните получателя и улицу/дом.'); return; }
+    addToQueue(g);
+  });
+
+  // --- add / edit supplier form ---
+  const addForm = document.getElementById('add-form');
+  const formMsg = document.getElementById('form-msg');
+  const dupSlot = document.getElementById('dup-banner-slot');
+  const formTitle = document.getElementById('new-form-title');
+  const submitBtn = document.getElementById('submit-btn');
+  const cancelEditBtn = document.getElementById('cancel-edit-btn');
+  let editingId = null;
+
+  function fillFormFromSupplier(s){
+    Array.prototype.forEach.call(addForm.elements, function(el){
+      if (!el.name) return;
+      el.value = s[el.name] != null ? s[el.name] : '';
+    });
+  }
+
+  function openEditForm(s){
+    editingId = (s['ID поставщика'] || '').toString();
+    fillFormFromSupplier(s);
+    const cityToggleInput = document.getElementById('new-city');
+    if (cityToggleInput) cityToggleInput.dispatchEvent(new Event('input'));
+    formTitle.textContent = 'Редактировать: ' + (s['Полное название'] || editingId);
+    submitBtn.textContent = 'Сохранить изменения';
+    cancelEditBtn.style.display = '';
+    dupSlot.innerHTML = '';
+    formMsg.textContent = '';
+  }
+
+  function exitEditMode(){
+    editingId = null;
+    addForm.reset();
+    formTitle.textContent = 'Новый поставщик';
+    submitBtn.textContent = 'Добавить и подготовить конверт';
+    cancelEditBtn.style.display = 'none';
+    dupSlot.innerHTML = '';
+    formMsg.textContent = '';
+  }
+
+  cancelEditBtn.addEventListener('click', exitEditMode);
+
+  async function submitForm(forceAdd){
+    const formData = new FormData(addForm);
+    const payload = {};
+    formData.forEach(function(val, key){ payload[key] = val; });
+    if (forceAdd) payload.forceAdd = true;
+    if (editingId){
+      payload.action = 'update';
+      payload['ID поставщика'] = editingId;
+    }
+
+    formMsg.textContent = 'Сохраняем…';
+    formMsg.className = 'form-msg';
+    dupSlot.innerHTML = '';
+
+    try{
+      const res = await demoFetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: {'Content-Type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (data.status === 'duplicate'){
+        formMsg.textContent = '';
+        dupSlot.innerHTML =
+          '<div class="dup-banner">' + data.message +
+          '<div class="actions">' +
+            '<button type="button" class="btn btn-secondary" id="dup-cancel">Отмена</button>' +
+            '<button type="button" class="btn btn-primary" id="dup-force">' + (editingId ? 'Всё равно сохранить' : 'Всё равно добавить') + '</button>' +
+          '</div></div>';
+        document.getElementById('dup-force').addEventListener('click', function(){ submitForm(true); });
+        document.getElementById('dup-cancel').addEventListener('click', function(){ dupSlot.innerHTML=''; });
+        return;
+      }
+
+      if (data.status === 'ok'){
+        payload['ID поставщика'] = data.id;
+        if (editingId){
+          const idx = suppliers.findIndex(function(s){ return (s['ID поставщика']||'').toString() === data.id; });
+          if (idx !== -1) suppliers[idx] = payload; else suppliers.push(payload);
+        } else {
+          payload['Статус'] = payload['Статус'] || 'Активный';
+          suppliers.push(payload);
+        }
+        const wasEditing = !!editingId;
+        exitEditMode();
+        selectSupplier(payload);
+        if (activeView === 'directory') renderDirectory(document.getElementById('dir-search').value);
+        loadData(true);
+        return;
+      }
+
+      formMsg.textContent = data.message || 'Не удалось сохранить, попробуйте ещё раз.';
+      formMsg.className = 'form-msg err';
+    }catch(err){
+      formMsg.textContent = 'Ошибка соединения. Проверьте интернет и попробуйте снова.';
+      formMsg.className = 'form-msg err';
+      console.error(err);
+    }
+  }
+
+  addForm.addEventListener('submit', function(e){ e.preventDefault(); submitForm(false); });
+
+  // Поле "Область" нужно только если город не Минск — прячем его по умолчанию.
+  function wireRegionToggle(cityInput, regionWrap){
+    if (!cityInput || !regionWrap) return;
+    function update(){
+      const v = (cityInput.value || '').trim().toLowerCase();
+      regionWrap.style.display = (v === '' || v === 'минск') ? 'none' : '';
+    }
+    cityInput.addEventListener('input', update);
+    update();
+  }
+  wireRegionToggle(document.getElementById('new-city'), document.getElementById('new-region-wrap'));
+  wireRegionToggle(document.getElementById('guest-city'), document.getElementById('guest-region-wrap'));
+
+  setInterval(function(){ loadData(true); }, 120000);
+  loadData(false);
+  renderQueue();
+</script>
+
+<script>
+function demoToast(m){var t=document.getElementById('demo-toast');if(!t){t=document.createElement('div');t.id='demo-toast';t.setAttribute('role','status');document.body.appendChild(t);}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on');},3600);}
+window.alert=function(m){demoToast(String(m));};
+window.confirm=function(){return true;};
+window.print=function(){demoToast('В демо печать выключена. В рабочей версии конверт уходит на принтер, формат DL 220×110 мм.');setTimeout(function(){window.dispatchEvent(new Event('afterprint'));},50);};
+</script>
+</body>
+</html>
